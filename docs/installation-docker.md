@@ -7,8 +7,57 @@ une base MariaDB sur la même machine, ou une base MySQL/MariaDB déjà existant
 
 - [Docker et Docker Compose](https://docs.docker.com/compose/install/).
 - Une machine qui reste allumée si vous souhaitez une collecte régulière.
-- Une image OkoVision publiée : le tag `latest` ou une version precise `ex: v2.0.0`
-  [releases](https://github.com/stawen/okovision/releases). 
+- Pour les options d'installation : une image OkoVision publiée, avec le tag
+  `latest` ou une version précise (par exemple `v2.0.0`), voir les
+  [releases](https://github.com/stawen/okovision/releases).
+
+## Tester l'image construite depuis le dépôt
+
+Pour tester le code local plutôt qu'une image publiée, le dépôt fournit
+[`compose.test-local.yaml`](../compose.test-local.yaml). Il construit l'image
+avec le Dockerfile et démarre une MariaDB locale avec un volume persistant.
+Ce projet de test est distinct de `compose.dev.yaml` et des exemples ci-dessous.
+Il n'est pas destiné à une installation en service. Le port local 3000 doit être
+libre ; arrêtez au préalable tout autre conteneur ou serveur qui l'utilise.
+
+1. À la racine du dépôt, créez un fichier privé `.env.compose-test` contenant
+   deux mots de passe **de test**, différents l'un de l'autre :
+
+   ```dotenv
+   COMPOSE_TEST_DB_PASSWORD='mot-de-passe-de-test-a-remplacer'
+   COMPOSE_TEST_DB_ROOT_PASSWORD='mot-de-passe-root-de-test-a-remplacer'
+   ```
+
+   Protégez-le avec `chmod 600 .env.compose-test`. Il est ignoré par Git ;
+   ne réutilisez pas de secrets de production. Les variables déjà exportées
+   dans le shell ont priorité sur ce fichier.
+2. Depuis la racine du dépôt, construisez et démarrez les conteneurs :
+
+   ```sh
+   docker compose --env-file .env.compose-test -f compose.test-local.yaml up -d --build
+   ```
+
+3. Vérifiez le statut et la connexion à la base :
+
+   ```sh
+   docker compose --env-file .env.compose-test -f compose.test-local.yaml ps
+   docker compose --env-file .env.compose-test -f compose.test-local.yaml exec okovision node scripts/check-db.ts
+   ```
+
+   Ouvrez <http://localhost:3000/setup>. Le contrôle de base exécute seulement
+   `SELECT 1` ; ni lui ni le contrôle HTTP ne valident les droits métier, le
+   schéma ou la connexion à la chaudière.
+
+Le projet `okovision-test-local` utilise le volume
+`okovision-test-local_okovision-db` : un volume existant de ce nom est réutilisé
+et n'est pas nécessairement vierge. La première création initialise une base
+vide, sans tables métier ni historique. Les migrations ne sont pas exécutées au
+démarrage ; la validation du setup crée les tables et applique les migrations.
+La collecte peut ensuite démarrer : ne configurez pas de chaudière réelle pour
+un simple test. L'arrêt avec `docker compose --env-file .env.compose-test -f
+compose.test-local.yaml down` conserve le volume ; ne rajoutez pas `-v` si vous
+voulez garder ses données. Modifier les mots de passe du fichier ne modifie pas
+les comptes d'une base déjà initialisée.
 
 
 ## Option 1 : OkoVision avec une base de données persistante docker

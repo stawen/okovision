@@ -15,7 +15,9 @@ plan de bascule.**
 
 Le [guide d'installation Docker](./docs/installation-docker.md) propose deux
 fichiers Compose prêts à adapter : avec une base MariaDB persistante ou avec
-une base distante existante.
+une base distante existante. Il décrit également le
+[test de l'image construite localement](./docs/installation-docker.md#tester-limage-construite-depuis-le-dépôt)
+avec [`compose.test-local.yaml`](./compose.test-local.yaml).
 
 ## Développement local
 
