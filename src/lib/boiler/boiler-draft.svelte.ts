@@ -1,4 +1,4 @@
-import { editableRealtimeIndicators, legacySensorId, type RealtimeData } from './indicators/realtime.js';
+import { editableRealtimeIndicators, legacySensorId, type RealtimeData } from '../indicators/realtime.js';
 import type { BoilerConfiguration } from './boiler-configurations.js';
 
 export const boilerDraftContext = 'boiler-configuration-draft';

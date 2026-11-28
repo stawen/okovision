@@ -3,22 +3,15 @@
 Installez OkoVision avec Docker en choisissant **une seule** des deux options :
 une base MariaDB sur la même machine, ou une base MySQL/MariaDB déjà existante.
 
-> La migration d'OkoVision est en cours. Les installations Docker et la bascule
-> depuis PHP ne sont pas encore validées en production. Testez d'abord sur un
-> environnement isolé ; ne modifiez pas une installation PHP en service.
-
 ## Prérequis
 
 - [Docker et Docker Compose](https://docs.docker.com/compose/install/).
 - Une machine qui reste allumée si vous souhaitez une collecte régulière.
-- Une image OkoVision publiée : le tag `v2.0.0-rc.1` ci-dessous est un
-  **exemple**, à remplacer par un tag réellement disponible dans les
-  [releases](https://github.com/stawen/okovision/releases). Pour une release
-  stable, le tag `latest` n'est publié que si cette option est cochée dans le
-  workflow de release. Si l'image est privée, connectez-vous à GHCR avec
-  `docker login ghcr.io`.
+- Une image OkoVision publiée : le tag `latest` ou une version precise `ex: v2.0.0`
+  [releases](https://github.com/stawen/okovision/releases). 
 
-## Option 1 : OkoVision avec une base de données persistante
+
+## Option 1 : OkoVision avec une base de données persistante docker
 
 1. Créez un dossier pour OkoVision et, dans ce dossier, un fichier
    `docker-compose.yml` contenant :
@@ -26,7 +19,7 @@ une base MariaDB sur la même machine, ou une base MySQL/MariaDB déjà existant
    ```yaml
    services:
      okovision:
-       image: ghcr.io/stawen/okovision:v2.0.0-rc.1
+       image: ghcr.io/stawen/okovision:latest
        restart: unless-stopped
        environment:
          ORIGIN: "http://localhost:3000"
@@ -97,7 +90,7 @@ change pas les comptes d'une base déjà initialisée.
    ```yaml
    services:
      okovision:
-       image: ghcr.io/stawen/okovision:v2.0.0-rc.1
+       image: ghcr.io/stawen/okovision:latest
        restart: unless-stopped
        environment:
          ORIGIN: "http://localhost:3000"

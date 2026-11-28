@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Pool } from 'mysql2/promise';
 import { editableRealtimeIndicators, legacySensorId } from '../../src/lib/indicators/realtime';
 import { createBoilerConfigurationsRepository, currentLegacyTimestamp, legacyWallTimestamp } from '../../src/lib/server/repositories/boiler-configurations';
-import { BoilerDraft } from '../../src/lib/boiler-draft.svelte';
-import { stepBoilerValue } from '../../src/lib/boiler-configurations';
+import { BoilerDraft } from '../../src/lib/boiler/boiler-draft.svelte';
+import { stepBoilerValue } from '../../src/lib/boiler/boiler-configurations';
 
 function repository() {
 	const execute = vi.fn();

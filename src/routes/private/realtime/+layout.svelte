@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { beforeNavigate } from '$app/navigation';
 	import { setContext } from 'svelte';
-	import { BoilerDraft, boilerDraftContext } from '#lib/boiler-draft.svelte.js';
+	import { BoilerDraft, boilerDraftContext } from '#lib/boiler/boiler-draft.svelte.js';
 	import { boilerConfigurationText } from '#lib/ui/boiler-configurations.js';
 	import type { LayoutProps } from './$types';
 

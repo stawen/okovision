@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { testBoilerConnection } from '#lib/boiler-address.js';
+	import { testBoilerConnection } from '#lib/boiler/boiler-address.js';
 	import { configurationSections, setupMessages, timezoneOptions } from '#lib/ui/setup.js';
 	import { energyConfigurationDefaults } from '#lib/configuration.js';
 	import { uiMessages } from '#lib/ui/i18n.js';

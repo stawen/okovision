@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { testBoilerConnection } from '../../src/lib/boiler-address';
+import { testBoilerConnection } from '../../src/lib/boiler/boiler-address';
 
 describe('test de connexion chaudière dans le navigateur', () => {
 	it('affiche le lien du répertoire CSV après une réponse opaque, sans envoyer de cookies', async () => {

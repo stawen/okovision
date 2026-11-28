@@ -19,7 +19,7 @@ vi.mock('../../src/lib/server/logger', () => ({
 
 import { POST } from '../../src/routes/private/api/boiler-configurations/+server';
 import { editableRealtimeIndicators, legacySensorId } from '../../src/lib/indicators/realtime';
-import { configurationRequest, ConfigurationRequestError } from '../../src/lib/boiler-configuration-api';
+import { configurationRequest, ConfigurationRequestError } from '../../src/lib/boiler/boiler-configuration-api';
 
 const config = Object.fromEntries(editableRealtimeIndicators.map((indicator) => [legacySensorId(indicator), '21 °C']));
 

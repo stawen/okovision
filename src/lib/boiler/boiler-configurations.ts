@@ -1,4 +1,4 @@
-import { editableRealtimeIndicators, legacySensorId } from './indicators/realtime.js';
+import { editableRealtimeIndicators, legacySensorId } from '../indicators/realtime.js';
 
 export type BoilerConfiguration = Record<string, string>;
 

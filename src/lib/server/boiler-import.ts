@@ -1,6 +1,6 @@
 import { readBoilerAddress } from './config.ts';
 import { BoilerImportError } from './boiler-import-error.ts';
-import { boilerCsvDirectory } from '../boiler-address.ts';
+import { boilerCsvDirectory } from '../boiler/boiler-address.ts';
 
 const directoryPath = boilerCsvDirectory;
 const listingLimit = 1024 * 1024;

@@ -1,7 +1,7 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import Page from '../../src/routes/private/realtime/configurations/+page.svelte';
-import { BoilerDraft, boilerDraftContext } from '../../src/lib/boiler-draft.svelte';
+import { BoilerDraft, boilerDraftContext } from '../../src/lib/boiler/boiler-draft.svelte';
 
 describe('écran de suivi des configurations', () => {
 	it('affiche le formulaire uniquement lorsque des réglages ont été modifiés', () => {

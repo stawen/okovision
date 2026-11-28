@@ -2,7 +2,7 @@ import type { Connection, RowDataPacket } from 'mysql2/promise';
 import { getDatabasePool } from './database.ts';
 import { getMessages } from './messages.ts';
 import { configurationParameters, type ConfigurationValues } from '../configuration.ts';
-import { normalizeBoilerAddress } from '../boiler-address.ts';
+import { normalizeBoilerAddress } from '../boiler/boiler-address.ts';
 
 export interface InstallationConfig {
 	poidsPellet: number;

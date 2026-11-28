@@ -5,11 +5,11 @@
 	import { navigationPages } from '#lib/ui/navigation.js';
 	import { numberLocale, uiMessages } from '#lib/ui/i18n.js';
 	import { boilerConfigurationText } from '#lib/ui/boiler-configurations.js';
-	import { BoilerDraft, boilerDraftContext } from '#lib/boiler-draft.svelte.js';
-	import { parseBoilerConfiguration } from '#lib/boiler-configurations.js';
-	import { configurationRequest, ConfigurationRequestError } from '#lib/boiler-configuration-api.js';
+	import { BoilerDraft, boilerDraftContext } from '#lib/boiler/boiler-draft.svelte.js';
+	import { parseBoilerConfiguration } from '#lib/boiler/boiler-configurations.js';
+	import { configurationRequest, ConfigurationRequestError } from '#lib/boiler/boiler-configuration-api.js';
 	import { editableRealtimeIndicators, legacySensorId, realtimeSections } from '#lib/indicators/realtime.js';
-	import type { BoilerConfiguration } from '#lib/boiler-configurations.js';
+	import type { BoilerConfiguration } from '#lib/boiler/boiler-configurations.js';
 	import type { SavedBoilerConfiguration } from '#lib/server/repositories/boiler-configurations.js';
 	import type { PageProps } from './$types';
 

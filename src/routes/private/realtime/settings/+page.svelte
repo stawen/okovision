@@ -4,10 +4,10 @@
   import { numberLocale, uiMessages } from "#lib/ui/i18n.js";
   import { realtimeSections, editableRealtimeIndicators, legacySensorId, type RealtimeReading, type RealtimeIndicatorDefinition } from "#lib/indicators/realtime.js";
   import { getContext, onMount } from "svelte";
-  import { BoilerDraft, boilerDraftContext } from "#lib/boiler-draft.svelte.js";
+  import { BoilerDraft, boilerDraftContext } from "#lib/boiler/boiler-draft.svelte.js";
   import { boilerConfigurationText } from "#lib/ui/boiler-configurations.js";
-  import { stepBoilerValue } from "#lib/boiler-configurations.js";
-  import { configurationRequest, ConfigurationRequestError, isObject } from "#lib/boiler-configuration-api.js";
+  import { stepBoilerValue } from "#lib/boiler/boiler-configurations.js";
+  import { configurationRequest, ConfigurationRequestError, isObject } from "#lib/boiler/boiler-configuration-api.js";
   import type { EditableBoilerSensor } from "#lib/server/boiler.js";
   import type { PageProps } from "./$types";
 

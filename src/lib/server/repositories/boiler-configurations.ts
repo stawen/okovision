@@ -1,5 +1,5 @@
 import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
-import { completeBoilerConfiguration, parseBoilerConfiguration, type BoilerConfiguration } from '../../boiler-configurations.js';
+import { completeBoilerConfiguration, parseBoilerConfiguration, type BoilerConfiguration } from '../../boiler/boiler-configurations.js';
 
 interface ConfigurationRow extends RowDataPacket {
 	timestamp: number;

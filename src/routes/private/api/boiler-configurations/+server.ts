@@ -3,7 +3,7 @@ import { getDataAccess } from '#lib/server/data-access.js';
 import { readConfiguration } from '#lib/server/config.js';
 import { applyBoilerConfiguration, boilerErrorCode, getEditableBoilerSensor, validateEditableBoilerValue } from '#lib/server/boiler.js';
 import { BoilerConfigurationError, currentLegacyTimestamp } from '#lib/server/repositories/boiler-configurations.js';
-import { completeBoilerConfiguration } from '#lib/boiler-configurations.js';
+import { completeBoilerConfiguration } from '#lib/boiler/boiler-configurations.js';
 import { logger } from '#lib/server/logger.js';
 import type { RequestHandler } from './$types';
 
