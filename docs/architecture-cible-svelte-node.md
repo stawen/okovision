@@ -117,8 +117,6 @@ tests/
   e2e/
 Dockerfile
 .dockerignore
-compose.yaml
-compose.db.yaml
 .env.remote.example
 .env.local.example
 ```
@@ -326,30 +324,7 @@ MariaDB est la proposition pour le service local; une base distante peut être M
 
 Exécuter les processus applicatifs sans root avec UID/GID cohérents sur les volumes, politique de redémarrage, contrôles de santé et délais d'arrêt définis. Le système de fichiers de l'image est en lecture seule lorsque possible; seuls les volumes privés et répertoires temporaires désignés sont inscriptibles. Un conteneur de base exige les droits propres à son image officielle.
 
-### 9.2 Deux compositions explicites
-
-Le futur livrable comprendra :
-
-- `compose.yaml` : **un seul service applicatif `app`, sans service de base** et sans dépendance à un service `db`. Utilisable tel quel avec une base distante; aucun service worker.
-- `compose.db.yaml` : complément **explicitement sélectionné** qui ajoute MariaDB, son healthcheck et son volume. Le modèle local configure `DB_ADRESSE=db:3306` et le complément ajoute uniquement dans ce mode la dépendance à `db` avec condition `service_healthy`.
-- `.env.remote.example` et `.env.local.example` : modèles non secrets documentant les variables requises. Les vraies configurations et fichiers secrets restent hors Git.
-- `Dockerfile` et `.dockerignore` : image du serveur SvelteKit unique, incluant ses tâches intégrées.
-
-Utiliser la [fusion native de fichiers Docker Compose](https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/). Ne pas nommer le complément `compose.override.yaml`, afin qu'une base locale ne soit pas démarrée implicitement en mode distant. Ne pas déclarer un `depends_on: db` dans le socle, même derrière un profil : la base doit pouvoir être totalement absente de la composition.
-
-Commandes de déploiement **prévues après création des fichiers et préparation des configurations/secrets**, non exécutables dans le dépôt actuel :
-
-```sh
-# MySQL/MariaDB distante : aucun service db local
-docker compose --env-file .env.remote -f compose.yaml up -d
-
-# MariaDB locale : ajout explicite du service db
-docker compose --env-file .env.local -f compose.yaml -f compose.db.yaml up -d
-```
-
-Le mode distant ne doit créer ni conteneur ni volume de base. La même image applicative sert aux deux modes. Les variables du fichier d'environnement Compose doivent être explicitement transmises aux services qui en ont besoin; `--env-file` ne les injecte pas automatiquement toutes dans le processus Node.
-
-### 9.3 Connexion à la base locale ou distante
+### 9.2 Connexion à la base locale ou distante
 
 | Paramètre cible | Mode local | Mode distant |
 |---|---|---|
@@ -366,7 +341,7 @@ Pour une base distante, valider sortie réseau depuis les conteneurs, DNS, règl
 
 Le compte courant reçoit les droits métier nécessaires, pas un accès root. Les opérations de création de schéma/colonnes utilisent une procédure administrative explicitement autorisée. En mode distant, aucune création de base ni modification de structure au démarrage.
 
-### 9.4 Initialisation et persistance
+### 9.3 Initialisation et persistance
 
 - **Base locale neuve** : provisionner le moteur et le compte, puis lancer une commande d'initialisation séparée, refusant les tables existantes. Ne pas monter le SQL destructif historique en script automatique d'initialisation de l'image DB.
 - **Reprise des données existantes en local** : sauvegarde logique, import/restauration vers le service choisi, contrôles de structure et de résultats avant bascule. Conserver les moteurs/types/colonnes et vérifier leur support par la version choisie.

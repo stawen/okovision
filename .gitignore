@@ -64,4 +64,5 @@ vite.config.*.timestamp-*
 !.env.*.example
 secrets/
 data/
+tests/sql/okovision-dataset-v1-full.sql
 

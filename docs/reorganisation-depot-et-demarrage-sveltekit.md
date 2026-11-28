@@ -15,7 +15,7 @@ La réorganisation et le socle initial ont été mis en place le **11 novembre 2
 - Application historique complète déplacée dans `archive/php/`, y compris les ressources, `_logs/`, `_tmp/`, le README et la configuration XDebug. Sources préservées à l'identique; liens des études adaptés.
 - Squelette officiel `sv` initialisé à la racine : SvelteKit `3.2.0`, Svelte `5.57.3`, TypeScript strict `6.0.3`, `adapter-node`, ESLint et Vitest. Versions directes figées et lockfile npm; registre public sélectionné dans `.npmrc`.
 - Interface initiale avec les couleurs historiques, sans données simulées ni dépendance d'exécution au PHP.
-- Image Docker multi-stage et compositions applicative seule / MariaDB locale préparées. La connexion applicative MySQL et les fonctionnalités métier restent à porter; le healthcheck vérifie uniquement HTTP.
+- Image Docker multi-stage préparée. La connexion applicative MySQL et les fonctionnalités métier restent à porter; le healthcheck vérifie uniquement HTTP.
 
 Les étapes ci-dessous restent la référence de migration, pas une affirmation de parité fonctionnelle. Aucun commit n'est créé automatiquement. Les commandes et limites opérationnelles actuelles figurent dans le [README](../README.md). La validation conteneurisée et les modes de connexion DB restent à effectuer avant acceptation de la cible complète.
 
@@ -59,8 +59,6 @@ Documents de référence :
 ├── tsconfig.json
 ├── Dockerfile
 ├── .dockerignore
-├── compose.yaml
-├── compose.db.yaml
 ├── .env.local.example
 ├── .env.remote.example
 ├── .gitignore
@@ -145,12 +143,10 @@ Ne pas réutiliser automatiquement les anciennes dépendances frontend. Sélecti
 
 - Créer une image multi-stage du serveur SvelteKit; exclure explicitement `archive/`, les secrets, sauvegardes et données du contexte via `.dockerignore`.
 - Prévoir un seul service applicatif `app`, un seul processus Node et une seule instance, avec planification et traitements intégrés.
-- Créer `compose.yaml` avec `app` seul pour une base distante, sans service ni dépendance `db`.
-- Créer `compose.db.yaml`, sélectionné explicitement, pour ajouter MariaDB locale, son volume et son contrôle de santé.
 - Documenter configuration runtime, secrets, volumes privés et TLS pour le mode distant.
 - Tester initialement sur une base isolée. Ne modifier ni le schéma historique ni les données de production au démarrage.
 
-Les détails d'exploitation, de reprise des tâches et d'arrêt gracieux sont définis dans l'[architecture cible](./architecture-cible-svelte-node.md#9-conteneurs-docker-compose-et-exploitation).
+Les principes de conteneurisation et d'exploitation sont définis dans l'[architecture cible](./architecture-cible-svelte-node.md#9-conteneurs-docker-compose-et-exploitation).
 
 ### Étape 5 — Porter une première tranche fonctionnelle
 
