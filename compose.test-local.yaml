@@ -10,7 +10,7 @@ services:
     environment:
       ORIGIN: "http://localhost:3000"
       DB_ADRESSE: "database:3306"
-      DB_NAME: "okovision"
+      DB_NAME: "okovision-local-test"
       DB_USER: "okovision"
       DB_PASSWORD: "${COMPOSE_TEST_DB_PASSWORD:?Renseigner COMPOSE_TEST_DB_PASSWORD}"
       DB_TLS_MODE: "disabled"
@@ -27,7 +27,7 @@ services:
     image: mariadb:11.4
     restart: unless-stopped
     environment:
-      MARIADB_DATABASE: "okovision"
+      MARIADB_DATABASE: "okovision-local-test"
       MARIADB_USER: "okovision"
       MARIADB_PASSWORD: "${COMPOSE_TEST_DB_PASSWORD:?Renseigner COMPOSE_TEST_DB_PASSWORD}"
       MARIADB_ROOT_PASSWORD: "${COMPOSE_TEST_DB_ROOT_PASSWORD:?Renseigner COMPOSE_TEST_DB_ROOT_PASSWORD}"
