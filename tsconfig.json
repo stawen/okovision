@@ -1,0 +1,18 @@
+{
+	"extends": "$app/tsconfig",
+	"compilerOptions": {
+		"strict": true,
+		"types": [
+			"$app/types",
+			"node"
+		]
+	},
+	"include": [
+		"src",
+		"scripts",
+		"tests",
+		"vite.config.ts",
+		"eslint.config.js"
+	],
+	"exclude": ["archive", "node_modules", "build"]
+}

@@ -1,0 +1,44 @@
+name: okovision-test-local
+
+services:
+  okovision:
+    image: okovision:local-test
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      ORIGIN: "http://localhost:3000"
+      DB_ADRESSE: "database:3306"
+      DB_NAME: "okovision-local-test"
+      DB_USER: "okovision"
+      DB_PASSWORD: "${COMPOSE_TEST_DB_PASSWORD:?Renseigner COMPOSE_TEST_DB_PASSWORD}"
+      DB_TLS_MODE: "disabled"
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      database:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+
+  database:
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: "okovision-local-test"
+      MARIADB_USER: "okovision"
+      MARIADB_PASSWORD: "${COMPOSE_TEST_DB_PASSWORD:?Renseigner COMPOSE_TEST_DB_PASSWORD}"
+      MARIADB_ROOT_PASSWORD: "${COMPOSE_TEST_DB_ROOT_PASSWORD:?Renseigner COMPOSE_TEST_DB_ROOT_PASSWORD}"
+    volumes:
+      - okovision-db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+volumes:
+  okovision-db:

@@ -1,0 +1,66 @@
+{
+	"name": "okovision",
+	"version": "2.0.0",
+	"private": true,
+	"type": "module",
+	"engines": {
+		"node": ">=26.10.0 <27"
+	},
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "node --env-file-if-exists=.env ./node_modules/vite/bin/vite.js dev",
+		"predev:local": "docker compose --env-file .env.dev -f compose.dev.yaml up -d --wait --force-recreate db",
+		"dev:local": "node --env-file=.env.dev scripts/dev-local.ts local dev",
+		"predev:setup": "docker compose --env-file .env.appsetup -f compose.dev.yaml --profile setup up -d --wait --force-recreate db-setup",
+		"dev:setup": "node --env-file=.env.appsetup scripts/dev-local.ts setup dev",
+		"predev:v1": "npm run db:v1:up",
+		"dev:v1": "node --env-file=.env.dev scripts/dev-local.ts v1 dev",
+		"appsetup": "npm run dev:setup --",
+		"appsetup:down": "docker compose --env-file .env.appsetup -f compose.dev.yaml --profile setup stop db-setup",
+		"build": "vite build",
+		"start": "node --env-file-if-exists=.env build",
+		"db:check": "node --env-file-if-exists=.env scripts/check-db.ts",
+		"db:check:local": "node --env-file=.env.dev scripts/check-db.ts",
+		"db:migrate": "node --env-file-if-exists=.env ./node_modules/knex/bin/cli.js --knexfile knexfile.js",
+		"db:migrate:local": "node --env-file=.env.dev ./node_modules/knex/bin/cli.js --knexfile knexfile.js",
+		"db:migrate:setup": "node --env-file=.env.appsetup ./node_modules/knex/bin/cli.js --knexfile knexfile.js",
+		"db:up": "docker compose --env-file .env.dev -f compose.dev.yaml up -d --wait db",
+		"db:v1:up": "docker compose --env-file .env.dev -f compose.dev.yaml --profile v1 up -d --wait --force-recreate db-v1",
+		"db:down": "docker compose --env-file .env.dev -f compose.dev.yaml --profile test --profile v1 --profile setup down",
+		"db:test:up": "docker compose --env-file .env.dev -f compose.dev.yaml --profile test up -d --wait --force-recreate db-test db-setup-test",
+		"test:db": "npm run db:test:up && node --env-file=.env.dev --test tests/integration/local-db.test.ts tests/integration/migrations.test.ts tests/integration/setup.test.ts",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"lint": "eslint .",
+		"test:unit": "vitest",
+		"test": "npm run test:unit -- --run"
+	},
+	"dependencies": {
+		"highcharts": "13.1.1",
+		"knex": "3.3.0",
+		"mysql2": "3.26.1",
+		"node-cron": "4.6.0",
+		"svelte-sonner": "1.2.3"
+	},
+	"devDependencies": {
+		"@eslint/js": "10.0.1",
+		"@sveltejs/adapter-node": "6.0.6",
+		"@sveltejs/kit": "3.5.0",
+		"@sveltejs/vite-plugin-svelte": "7.3.3",
+		"@types/node": "26.6.11",
+		"eslint": "10.16.0",
+		"eslint-plugin-svelte": "3.24.1",
+		"globals": "17.15.0",
+		"svelte": "5.60.2",
+		"svelte-check": "4.7.9",
+		"typescript": "6.0.3",
+		"typescript-eslint": "8.74.0",
+		"vite": "8.4.1",
+		"vitest": "5.1.2"
+	}
+}

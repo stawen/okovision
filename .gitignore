@@ -45,10 +45,24 @@ config.json
 Thumbs.db
 import.csv
 matrice.csv
-test*
-_tmp/*.sql
-_tmp/*.txt
+archive/
 php.ini
 .c9/
 
+# SvelteKit / Node
+node_modules/
+.svelte-kit/
+build/
+.output/
+coverage/
+playwright-report/
+test-results/
+vite.config.*.timestamp-*
+.env
+.env.*
+!.env.example
+!.env.*.example
+secrets/
+data/
+tests/sql/okovision-dataset-v1-full.sql
 
