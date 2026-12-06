@@ -1,22 +1,18 @@
 # OkoVision
 
-Application de supervision de chaudière Ökofen, en cours de migration de PHP
-vers SvelteKit, Svelte 5 et Node.js. Le nouveau serveur utilise un processus
-Node unique et se connecte à une base MySQL/MariaDB existante.
+Application de supervision de chaudière Ökofen, 
 
-La migration est partielle : certaines fonctions de supervision et
-d'administration sont portées, d'autres restent à faire. L'application PHP
-historique est conservée dans [`archive/php/`](./archive/php/) comme référence;
-elle n'est ni exécutée ni publiée par la nouvelle application. **Ne pas
-remplacer une installation PHP en service avant validation de la parité et du
-plan de bascule.**
+La version V2 utilise une nouvelle architecture logicielle ainsi qu'une nouvelle stack technique moderne à base du FrameWorl Svelte (Node) et se connecte à une base MySQL/MariaDB existante.
+
+La migration est partielle de V1 vers V2 : certaines fonctions de supervision et
+d'administration sont portées, d'autres restent à faire. Les principales pour la supervision sont bien présentes.
 
 ## Utiliser OkoVision avec Docker
 
 Le [guide d'installation Docker](./docs/installation-docker.md) propose deux
 fichiers Compose prêts à adapter : avec une base MariaDB persistante ou avec
 une base distante existante. Il décrit également le
-[test de l'image construite localement](./docs/installation-docker.md#tester-limage-construite-depuis-le-dépôt)
+[test de l'image construite localement](./README.md#construire-localement-limage-docker-et-la-tester)
 avec [`compose.test-local.yaml`](./compose.test-local.yaml).
 
 ## Développement local
@@ -24,7 +20,7 @@ avec [`compose.test-local.yaml`](./compose.test-local.yaml).
 Prérequis : Node.js 26 (voir [`.nvmrc`](./.nvmrc)) et npm.
 
 Pour développer avec une base Docker temporaire, suivre les
-[instructions locales](./docs/installation-et-exploitation.md#base-docker-pour-le-développement-et-les-tests),
+[instructions locales](./docs/configuration-env-de-dev.md#base-docker-pour-le-développement-et-les-tests),
 puis choisir :
 
 - `npm run dev:local` : jeu V2 et migrations à jour.
@@ -36,7 +32,7 @@ perdues au prochain lancement ou à l'arrêt du conteneur. Ces bases sont
 indépendantes des compositions d'exploitation et ne remplacent pas votre `.env`.
 
 1. Préparer le fichier privé `.env` en suivant le
-   [guide d'installation et d'exploitation](./docs/installation-et-exploitation.md).
+   [guide d'installation et d'exploitation](./docs/configuration-env-de-dev.md).
 2. Installer et lancer le serveur :
 
    ```sh
@@ -50,7 +46,7 @@ indépendantes des compositions d'exploitation et ne remplacent pas votre `.env`
 La vérification de connexion à la base peut être lancée avec
 `npm run db:check` (elle exécute seulement `SELECT 1`).
 
-Les évolutions de structure utilisent [Knex et ses commandes npm](./docs/installation-et-exploitation.md#migrations-de-structure-avec-knex).
+Les évolutions de structure utilisent [Knex et ses commandes npm](./docs/configuration-env-de-dev.md#migrations-de-structure-avec-knex).
 Elles sont exécutées explicitement par la CLI ou par validation du setup, et
 automatiquement uniquement pour la base jetable `dev:local`. La configuration
 métier est lue dans `oko_configuration`; `config.json` n'est plus utilisé par
@@ -62,7 +58,7 @@ l'administration. La migration conserve les valeurs déjà enregistrées.
 L'énergie est estimée à partir des synthèses existantes ; elle n'est pas
 mesurée directement. Une simulation puis une reprise explicite sont disponibles
 sur la page des synthèses ; l'historique affiche les résultats et signale les
-totaux incomplets. Voir les [précautions de reprise](./docs/installation-et-exploitation.md#reprise-des-indicateurs-énergétiques).
+totaux incomplets. Voir les [précautions de reprise](./docs/configuration-env-de-dev.md#reprise-des-indicateurs-énergétiques).
 
 ## Recalcul des synthèses journalières
 
@@ -98,15 +94,15 @@ npm run build
 
 Pour lancer le build Node en local : `ORIGIN=http://localhost:3000 npm start`.
 Pour Docker Compose, les modes base distante et MariaDB locale sont décrits
-dans le [guide d'installation et d'exploitation](./docs/installation-et-exploitation.md).
-La [publication d'une release stable Docker sur GHCR](./docs/installation-et-exploitation.md#publication-dune-release-stable)
-et la [publication d'une release candidate](./docs/installation-et-exploitation.md#publication-dune-release-candidate)
+dans le [guide d'installation et d'exploitation](./docs/configuration-env-de-dev.md).
+La [publication d'une release stable Docker sur GHCR](./docs/configuration-env-de-dev.md#publication-dune-release-stable)
+et la [publication d'une release candidate](./docs/configuration-env-de-dev.md#publication-dune-release-candidate)
 se lancent manuellement depuis GitHub Actions.
 
 ## Construire localement l'image docker et la tester
 
 Pour tester le code local plutôt qu'une image publiée, le dépôt fournit
-[`compose.test-local.yaml`](../compose.test-local.yaml). Il construit l'image
+[`compose.test-local.yaml`](./compose.test-local.yaml). Il construit l'image
 avec le Dockerfile et démarre une MariaDB locale avec un volume persistant.
 Ce projet de test est distinct de `compose.dev.yaml` et des exemples ci-dessous.
 Il n'est pas destiné à une installation en service. Le port local 3000 doit être
@@ -153,10 +149,10 @@ les comptes d'une base déjà initialisée.
 
 ## Documentation
 
-- [État à date : réalisé, reste à faire et améliorations](./docs/etat-a-date-de-la-migration.md)
-- [Installation et exploitation](./docs/installation-et-exploitation.md)
-- [Inventaire fonctionnel historique](./docs/inventaire-fonctionnel-actuel.md)
-- [Architecture cible Svelte/Node](./docs/architecture-cible-svelte-node.md)
-- [Analyse technique et faisabilité](./docs/analyse-technique-et-faisabilite-node-svelte.md)
-- [Réorganisation du dépôt et démarrage SvelteKit](./docs/reorganisation-depot-et-demarrage-sveltekit.md)
-- [Actions à clarifier](./docs/actions-a-faire.md)
+- [État à date : réalisé, reste à faire et améliorations](./docs/migration-v1-to-v2/06-etat-a-date-de-la-migration.md)
+- [Installation et exploitation](./docs/configuration-env-de-dev.md)
+- [Inventaire fonctionnel historique](./docs/migration-v1-to-v2/02-inventaire-fonctionnel-actuel.md)
+- [Architecture cible Svelte/Node](./docs/migration-v1-to-v2/01.1-architecture-cible-svelte-node.md)
+- [Analyse technique et faisabilité](./docs/migration-v1-to-v2/01-analyse-technique-et-faisabilite-node-svelte.md)
+- [Réorganisation du dépôt et démarrage SvelteKit](./docs/migration-v1-to-v2/03-reorganisation-depot-et-demarrage-sveltekit.md)
+- [Actions à clarifier](./docs/migration-v1-to-v2/05-actions-a-faire.md)

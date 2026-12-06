@@ -25,11 +25,11 @@ firmware. Le README cible principalement le **firmware V4.00b**.
 
 | Domaine | Fork `okovision-ha-api` | Legacy archivé | Application Node actuelle | Décision de portage |
 |---|---|---|---|---|
-| Import historique | Télécharge `log0`, le passe par `csv2bdd()`, complète avec `/all?` et retente si la veille semble incomplète. Le README décrit `log0` tantôt comme le fichier de la veille, tantôt comme une fenêtre glissante de 24 h. | [`okofen.class.php`](../archive/php/_include/okofen.class.php) importe les CSV `touch_YYYYMMDD.csv`, mappe les positions CSV aux capteurs et arrondit l'heure à la minute. | [`boiler-import.ts`](../src/lib/server/boiler-import.ts), [`repositories/boiler-import.ts`](../src/lib/server/repositories/boiler-import.ts) et [`collection.ts`](../src/lib/server/collection.ts) importent les CSV V2/V3, avec validation, mapping en base, verrou et dédoublonnage. | Garder le connecteur CSV existant. Ajouter un connecteur V4 distinct, puis normaliser les données validées vers le modèle métier existant; ne pas transformer une réponse V4 en CSV positionnel synthétique. |
-| Mesures instantanées | `/all?` est converti en ligne CSV à positions fixes; plusieurs champs absents sont remplacés par zéro. | Le temps réel historique (`rt.php`, `js/rt.js`, `realTime.class.php`) utilise l'interface HTTP avec session/cookies et ne fournit pas l'API JSON V4. | [`boiler.ts`](../src/lib/server/boiler.ts) utilise encore le protocole HTTP de session legacy et normalise les indicateurs de circuit. | Implémenter séparément le transport JSON V4 et son adaptateur de capteurs. Ne pas traiter une mesure absente comme une mesure nulle; préserver le chemin temps réel legacy tant que V4 n'est pas validé. |
-| Synthèses et énergie | Ajoute `conso_kwh`, avec `conso_kg × PCI × rendement`, et recalcule les synthèses. | [`rendu.class.php`](../archive/php/_include/rendu.class.php) calcule consommation kg, ECS, températures, DJU et cycles; [`okofen.class.php`](../archive/php/_include/okofen.class.php) écrit ces indicateurs dans la synthèse. | [`indicators/daily.ts`](../src/lib/indicators/daily.ts), [`repositories/measurements.ts`](../src/lib/server/repositories/measurements.ts) et [`repositories/daily-summary.ts`](../src/lib/server/repositories/daily-summary.ts) reprennent les calculs historiques mais ne stockent pas les colonnes kWh/cumul/prix du fork. | Ajouter les calculs énergétiques comme évolution métier distincte, avec paramètres configurés et migration Knex non destructive. Comparer les résultats aux références PHP avant affichage. |
+| Import historique | Télécharge `log0`, le passe par `csv2bdd()`, complète avec `/all?` et retente si la veille semble incomplète. Le README décrit `log0` tantôt comme le fichier de la veille, tantôt comme une fenêtre glissante de 24 h. | [`okofen.class.php`](../../archive/php/_include/okofen.class.php) importe les CSV `touch_YYYYMMDD.csv`, mappe les positions CSV aux capteurs et arrondit l'heure à la minute. | [`boiler-import.ts`](../../src/lib/server/boiler-import.ts), [`repositories/boiler-import.ts`](../../src/lib/server/repositories/boiler-import.ts) et [`collection.ts`](../../src/lib/server/collection.ts) importent les CSV V2/V3, avec validation, mapping en base, verrou et dédoublonnage. | Garder le connecteur CSV existant. Ajouter un connecteur V4 distinct, puis normaliser les données validées vers le modèle métier existant; ne pas transformer une réponse V4 en CSV positionnel synthétique. |
+| Mesures instantanées | `/all?` est converti en ligne CSV à positions fixes; plusieurs champs absents sont remplacés par zéro. | Le temps réel historique (`rt.php`, `js/rt.js`, `realTime.class.php`) utilise l'interface HTTP avec session/cookies et ne fournit pas l'API JSON V4. | [`boiler.ts`](../../src/lib/server/boiler.ts) utilise encore le protocole HTTP de session legacy et normalise les indicateurs de circuit. | Implémenter séparément le transport JSON V4 et son adaptateur de capteurs. Ne pas traiter une mesure absente comme une mesure nulle; préserver le chemin temps réel legacy tant que V4 n'est pas validé. |
+| Synthèses et énergie | Ajoute `conso_kwh`, avec `conso_kg × PCI × rendement`, et recalcule les synthèses. | [`rendu.class.php`](../../archive/php/_include/rendu.class.php) calcule consommation kg, ECS, températures, DJU et cycles; [`okofen.class.php`](../../archive/php/_include/okofen.class.php) écrit ces indicateurs dans la synthèse. | [`indicators/daily.ts`](../../src/lib/indicators/daily.ts), [`repositories/measurements.ts`](../../src/lib/server/repositories/measurements.ts) et [`repositories/daily-summary.ts`](../../src/lib/server/repositories/daily-summary.ts) reprennent les calculs historiques mais ne stockent pas les colonnes kWh/cumul/prix du fork. | Ajouter les calculs énergétiques comme évolution métier distincte, avec paramètres configurés et migration Knex non destructive. Comparer les résultats aux références PHP avant affichage. |
 | Cumulatifs et coûts | Ajoute cumuls kg/kWh/cycles et prix FIFO à partir des événements `PELLET`; le README mentionne aussi le coût cumulé. | Les événements existent dans `oko_silo_events`; les synthèses historiques ne portent pas ces nouvelles colonnes. | Les événements et vues silo/cendrier sont déjà portés, mais pas les agrégats énergétiques et les prix FIFO. | Réutiliser les événements et les synthèses existants. Définir les règles de cumul, la gestion des jours manquants et des livraisons avant de persister ces valeurs. |
-| API Home Assistant | Ajoute `ha_api.php`, avec actions `today`, `daily`, `monthly`, `status` et, dans le code, `live`. | [`api.php`](../archive/php/api.php) est une API legacy distincte à jeton; elle ne représente pas ce nouveau contrat. | Les endpoints `/api/v1` sont natifs SvelteKit; [`api/v1/indicators`](../src/routes/api/v1/indicators/+server.ts) sert les indicateurs et [`api/v1/chaudiere/indicateurs`](../src/routes/api/v1/chaudiere/indicateurs/+server.ts) exige actuellement une session membre. | Définir une API externe en lecture seule et versionnée, avec contrat stable et authentification dédiée. Ne pas exposer les routes PHP ni supposer qu'une session navigateur convient à Home Assistant. |
+| API Home Assistant | Ajoute `ha_api.php`, avec actions `today`, `daily`, `monthly`, `status` et, dans le code, `live`. | [`api.php`](../../archive/php/api.php) est une API legacy distincte à jeton; elle ne représente pas ce nouveau contrat. | Les endpoints `/api/v1` sont natifs SvelteKit; [`api/v1/indicators`](../../src/routes/api/v1/indicators/+server.ts) sert les indicateurs et [`api/v1/chaudiere/indicateurs`](../../src/routes/api/v1/chaudiere/indicateurs/+server.ts) exige actuellement une session membre. | Définir une API externe en lecture seule et versionnée, avec contrat stable et authentification dédiée. Ne pas exposer les routes PHP ni supposer qu'une session navigateur convient à Home Assistant. |
 | Paramètres | Le fork stocke port/mot de passe JSON chaudière, PCI, rendement et token dans `config.json`/constantes PHP. | La configuration chaudière historique et ses identifiants sont répartis entre `config.json`, les paramètres et le compte admin. | La configuration métier est dans `oko_configuration`; les identifiants legacy de chaudière sont lus par le repository des utilisateurs. | Définir l'emplacement privé de chaque valeur et ses droits avant toute collecte. Aucun secret dans le code, les fixtures, les logs ou les paramètres d'URL. |
 
 ### Détection proposée du mode d'acquisition dans le setup
@@ -155,7 +155,7 @@ destination des secrets définies; aucun besoin n'implique de commande chaudièr
 **Demande à envoyer :**
 
 > Réalise uniquement l'étape 0 du fichier
-> `docs/integration-V2-et-Firmware-V4.md`. Examine le dépôt sans modifier le
+> `docs/migration-v1-to-v2/04-integration-V2-et-Firmware-V4.md`. Examine le dépôt sans modifier le
 > schéma, les paramètres ou le code. Propose la matrice de compatibilité V2/V3/V4,
 > les variantes à prendre en charge et les décisions métier ouvertes pour
 > l'API Home Assistant et les calculs énergie/coût. Termine par les critères
@@ -200,8 +200,8 @@ explicitement bloquantes.
 connecteur CSV, et permettre au setup de proposer un mode d'acquisition.
 
 - Ajouter un connecteur serveur V4 distinct du code de
-  [`boiler-import.ts`](../src/lib/server/boiler-import.ts) et du protocole de
-  [`boiler.ts`](../src/lib/server/boiler.ts).
+  [`boiler-import.ts`](../../src/lib/server/boiler-import.ts) et du protocole de
+  [`boiler.ts`](../../src/lib/server/boiler.ts).
 - Valider strictement la forme JSON, les types, les clés reconnues, les dates,
   les valeurs numériques finies et les erreurs HTTP. Préserver les absences
   comme données absentes; ne pas inventer de valeurs.
@@ -323,8 +323,8 @@ sont triés par date puis identifiant ; une livraison postérieure à la journé
 ne peut pas déterminer son prix. Aucun coût FIFO exact n'est calculé.
 
 **Avancement :** le calcul métier et ses tests sont présents dans
-[`energy.ts`](../src/lib/indicators/energy.ts) et
-[`energy.test.ts`](../tests/unit/energy.test.ts). La migration, la simulation,
+[`energy.ts`](../../src/lib/indicators/energy.ts) et
+[`energy.test.ts`](../../tests/unit/energy.test.ts). La migration, la simulation,
 la reprise et l'affichage sont raccordés. Les paramètres sont enregistrés dans
 `oko_configuration`, avec les valeurs initiales 4,90 kWh/kg et 89,50 % à vérifier
 selon l'installation. Un état durable masque les résultats après interruption,
@@ -359,15 +359,15 @@ en parallèle.
 #### 5.2 — Paramètres et calculs
 
 - Ajouter PCI (kWh/kg) et rendement (%) aux paramètres existants dans
-  [`configuration.ts`](../src/lib/configuration.ts), leur validation serveur
+  [`configuration.ts`](../../src/lib/configuration.ts), leur validation serveur
   et l'administration. Les valeurs initiales 4,90 et 89,50 doivent être
   vérifiées pour chaque installation; la migration ne remplace pas les valeurs
   déjà enregistrées. Une configuration absente ne doit pas bloquer les fonctions
   historiques.
 - Implémenter les calculs à partir des synthèses et des événements existants :
-  [`daily-summary.ts`](../src/lib/server/repositories/daily-summary.ts),
-  [`silo-events.ts`](../src/lib/server/repositories/silo-events.ts) et
-  [`history.ts`](../src/lib/server/repositories/history.ts). Préserver les
+  [`daily-summary.ts`](../../src/lib/server/repositories/daily-summary.ts),
+  [`silo-events.ts`](../../src/lib/server/repositories/silo-events.ts) et
+  [`history.ts`](../../src/lib/server/repositories/history.ts). Préserver les
   calculs existants kg/ECS/DJU/cycles et leurs comportements.
 - Prévoir la propagation des changements : recalcul d'une journée ancienne,
   création/modification/suppression d'un événement, changement de PCI ou de
@@ -413,15 +413,15 @@ sur une installation en service.
 **But :** porter la section 5 du README dans la page Historique, après
 validation des calculs et de la reprise de l'étape 5.
 
-- Étendre [`history.ts`](../src/lib/server/repositories/history.ts) pour
+- Étendre [`history.ts`](../../src/lib/server/repositories/history.ts) pour
   transmettre les valeurs kWh par jour et par mois et leurs totaux mensuel et
   saisonnier. Définir et signaler les agrégats incomplets : une somme SQL
   ignorant les valeurs nulles ne doit pas être présentée comme un total complet.
-- Dans [`history/+page.svelte`](../src/routes/history/+page.svelte), ajouter
+- Dans [`history/+page.svelte`](../../src/routes/history/+page.svelte), ajouter
   un indicateur « Énergie (kWh) » au-dessus de chaque graphique et une colonne
   kWh au tableau existant des mois de la saison. Ce tableau est le récapitulatif
   mensuel de la page actuelle; ne pas créer un second tableau sans besoin.
-- Dans [`HistoryChart.svelte`](../src/lib/components/HistoryChart.svelte),
+- Dans [`HistoryChart.svelte`](../../src/lib/components/HistoryChart.svelte),
   ajouter aux graphiques mensuel et saisonnier une série de colonnes orange
   `#FF6B35`, avec axe Y dédié en kWh et étiquettes blanches à −90° comme dans
   le README. Préserver la lisibilité et la légende, les autres séries et la
@@ -494,8 +494,8 @@ autorisée accessible par l'API.
 - Sur une copie isolée sauvegardée, faire un essai de migration/restauration
   et vérifier les volumes avant/après. Ne pas utiliser les migrations PHP du
   fork ni le SQL historique destructif.
-- Mettre à jour [l'état de migration](./etat-a-date-de-la-migration.md) et
-  [les actions à faire](./actions-a-faire.md) seulement avec les contrôles
+- Mettre à jour [l'état de migration](./06-etat-a-date-de-la-migration.md) et
+  [les actions à faire](./05-actions-a-faire.md) seulement avec les contrôles
   réellement effectués. La bascule et le retour arrière restent une décision
   d'exploitation séparée.
 
@@ -523,7 +523,7 @@ certifie ni une chaudière, ni une base ou un déploiement réels.
    sur des contrats et sources de données validés.
 5. **Avant toute mise en service :** étape 8 et les prérequis de sauvegarde,
    restauration, mono-instance et retour arrière de
-   [l'état de migration](./etat-a-date-de-la-migration.md).
+   [l'état de migration](./06-etat-a-date-de-la-migration.md).
 
 L'archive PHP reste une référence de comportement : ne pas la charger depuis
 Node, ne pas la publier, et ne pas modifier ses fichiers pendant ce portage.

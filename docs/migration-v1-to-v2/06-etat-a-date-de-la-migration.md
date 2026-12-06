@@ -3,11 +3,11 @@
 **Date du bilan : 15 novembre 2026**
 
 Ce bilan recense les chantiers et actions identifiés dans l'[inventaire
-historique](./inventaire-fonctionnel-actuel.md), l'[architecture
-cible](./architecture-cible-svelte-node.md), l'[analyse de
-faisabilité](./analyse-technique-et-faisabilite-node-svelte.md), les
-[actions à faire](./actions-a-faire.md), le [guide
-d'exploitation](./installation-et-exploitation.md) et le code du dépôt.
+historique](./02-inventaire-fonctionnel-actuel.md), l'[architecture
+cible](./01.1-architecture-cible-svelte-node.md), l'[analyse de
+faisabilité](./01-analyse-technique-et-faisabilite-node-svelte.md), les
+[actions à faire](./05-actions-a-faire.md), le [guide
+d'exploitation](../configuration-env-de-dev.md) et le code du dépôt.
 Les pistes issues d'autres projets sont distinguées du portage historique :
 elles ne sont pas automatiquement approuvées.
 
@@ -34,7 +34,7 @@ réaliser ces essais.
 
 | Chantier / action | État | Réalisé, limites ou suite |
 |---|---|---|
-| Archivage du PHP et séparation des applications | **Terminé** | Sources conservées dans [`archive/php/`](../archive/php/) comme référence, sans chargement par SvelteKit ni publication de l'archive. |
+| Archivage du PHP et séparation des applications | **Terminé** | Sources conservées dans [`archive/php/`](../../archive/php/) comme référence, sans chargement par SvelteKit ni publication de l'archive. |
 | Socle SvelteKit / Node | **Terminé** | Svelte 5, TypeScript strict, Vite et `adapter-node`, dans un processus applicatif unique; versions et lockfile présents. |
 | Accès MySQL/MariaDB | **Terminé** | Pool partagé, repositories et paramètres DB/TLS existent; vérifier les schémas, droits, moteurs, modes SQL et versions réellement rencontrés sur copies isolées. Les tables historiques sont conservées, avec ajout de `oko_configuration` par migration. |
 | Configuration métier | **Terminé** | Les paramètres sont lus et enregistrés dans `oko_configuration`, plus dans `config.json`; le fichier PHP existant n'est pas importé automatiquement. |
@@ -47,7 +47,7 @@ réaliser ces essais.
 ## Portage fonctionnel historique
 
 Les références F01 à F18 correspondent au
-[catalogue historique](./inventaire-fonctionnel-actuel.md#3-catalogue-fonctionnel).
+[catalogue historique](./02-inventaire-fonctionnel-actuel.md#3-catalogue-fonctionnel).
 Une fonction présente mais sans preuve complète de parité reste classée
 « Partiellement repris ».
 
@@ -134,7 +134,7 @@ avec l'application PHP archivée.
 Le connecteur actuel utilise les CSV du répertoire `/logfiles/pelletronic/`.
 La documentation communautaire décrit une API JSON V4, mais ne prouve pas la
 compatibilité de toutes ses variantes. Voir les
-[actions détaillées](./actions-a-faire.md#compatibilité-ökofen-touch-avec-le-firmware-v4).
+[actions détaillées](./05-actions-a-faire.md#compatibilité-ökofen-touch-avec-le-firmware-v4).
 
 | Chantier / action | État | Réalisé, limites ou suite |
 |---|---|---|
@@ -148,8 +148,8 @@ compatibilité de toutes ses variantes. Voir les
 
 | Chantier / action | État | Réalisé, limites ou suite |
 |---|---|---|
-| Cohérence des documents de configuration | **À faire** | La dernière section d'[actions-a-faire.md](./actions-a-faire.md#clarifier-le-stockage-de-la-configuration) et certains passages de l'architecture décrivent encore `config.json` comme actuel; le code lit désormais `oko_configuration`. Réviser ces documents séparément sans confondre cible et état constaté. |
-| Vérifications initiales du socle | **Terminé** | Le [guide d'exploitation](./installation-et-exploitation.md#vérifications-initiales-documentées) rapporte les contrôles initiaux de types, lint, SSR, build, HTTP, rendu et accès à l'archive. Ils précèdent les ajouts métier et ne valident pas l'état courant. |
+| Cohérence des documents de configuration | **À faire** | Le document [actions-a-faire.md](./05-actions-a-faire.md) et certains passages de l'architecture décrivent encore `config.json` comme actuel; le code lit désormais `oko_configuration`. Réviser ces documents séparément sans confondre cible et état constaté. |
+| Vérifications initiales du socle | **Terminé** | Le [guide d'exploitation](../configuration-env-de-dev.md#vérifications-initiales-documentées) rapporte les contrôles initiaux de types, lint, SSR, build, HTTP, rendu et accès à l'archive. Ils précèdent les ajouts métier et ne valident pas l'état courant. |
 | Validation complète de l'état courant | **À faire** | Exécuter et dater les contrôles adaptés au code courant, les tests de parité et les essais d'exploitation; préciser l'environnement, notamment copie isolée ou simulateur. |
 
 La prochaine étape est de compléter les parcours requis et surtout d'apporter

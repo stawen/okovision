@@ -1,10 +1,10 @@
-# Installation et exploitation
+# Configuration de son Env de Dev
 
 Ce guide décrit le lancement local et les précautions d'exploitation d'OkoVision.
 La migration est en cours : les modes Docker existent, mais le raccordement des
 données métier, la persistance des fichiers de configuration et la bascule
 vers une installation en service restent à valider. Voir l'[état à date de la
-migration](./etat-a-date-de-la-migration.md) avant tout déploiement.
+migration](./migration-v1-to-v2/06-etat-a-date-de-la-migration.md) avant tout déploiement.
 
 ## Prérequis
 
@@ -20,8 +20,7 @@ npm ci
 npm run dev -- --host 127.0.0.1
 ```
 
-Ouvrir <http://localhost:5173>. L'archive PHP n'est pas nécessaire au lancement
-et ne doit pas être publiée comme contenu statique. Le dépôt utilise npm, le
+Ouvrir <http://localhost:5173>. Le dépôt utilise npm, le
 lockfile `package-lock.json` et les versions directes verrouillées dans
 [`package.json`](../package.json). Le plugin SvelteKit, le compilateur et
 `adapter-node` sont configurés dans [`vite.config.ts`](../vite.config.ts).
@@ -488,7 +487,7 @@ avant de charger le dump dans la même session SQL.
   température moyenne affichée reprend la moyenne des extrêmes; le mois courant
   est exclu du graphique saisonnier mais reste dans les totaux et le tableau.
   Les limites et formules détaillées sont répertoriées dans l'[inventaire
-  fonctionnel](./inventaire-fonctionnel-actuel.md).
+  fonctionnel](./migration-v1-to-v2/02-inventaire-fonctionnel-actuel.md).
 - La liste des années provient des synthèses journalières, pas des années
   futures de `oko_dateref`. Les sélections de période utilisent des formulaires,
   sans paramètres dans l'URL; un rechargement revient aux périodes par défaut.
@@ -667,7 +666,7 @@ ni la compatibilité du schéma, ni la connexion à la chaudière.
 
 ### MariaDB locale isolée
 
-Suivre l'[option MariaDB locale](./installation-docker.md#option-1--okovision-avec-une-base-de-données-persistante).
+Suivre l'[option MariaDB locale](./installation-docker.md#option-1--okovision-avec-une-base-de-données-persistante-docker).
 Elle crée une base vide, pas les tables métier ni les mesures historiques.
 Ne pas monter les SQL destructifs de l'archive comme scripts d'initialisation.
 Toute reprise doit être explicite, sauvegardée et faite d'abord sur une copie
@@ -694,8 +693,8 @@ npm run build
 Ces commandes valident le code et le build local; elles ne remplacent ni les
 tests de parité avec PHP, ni les essais de reprise MyISAM, ni un exercice de
 sauvegarde/restauration. Les vérifications déjà effectuées et les conditions
-de bascule sont suivies dans l'[état à date](./etat-a-date-de-la-migration.md)
-et l'[analyse de faisabilité](./analyse-technique-et-faisabilite-node-svelte.md).
+de bascule sont suivies dans l'[état à date](./migration-v1-to-v2/06-etat-a-date-de-la-migration.md)
+et l'[analyse de faisabilité](./migration-v1-to-v2/01-analyse-technique-et-faisabilite-node-svelte.md).
 
 ## Organisation du code pour les contributions
 

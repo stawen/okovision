@@ -1,4 +1,4 @@
-# Installation Docker
+# Installation d'OkoVision gràace à Docker
 
 Installez OkoVision avec Docker en choisissant **une seule** des deux options :
 une base MariaDB sur la même machine, ou une base MySQL/MariaDB déjà existante.
@@ -165,5 +165,5 @@ docker compose up -d
 ```
 
 Consultez les notes de version et le
-[guide d'exploitation](./installation-et-exploitation.md) avant toute mise à
+[guide d'exploitation](./configuration-env-de-dev.md) avant toute mise à
 jour. Les migrations ne sont pas appliquées automatiquement au démarrage.

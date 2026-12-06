@@ -19,7 +19,7 @@
 - [vite.config.ts](./vite.config.ts) : SvelteKit, compilateur, adapter-node et Vitest.
 - [archive/php/](./archive/php/) : sources historiques, référence fonctionnelle uniquement.
 - [archive/screenshot/](./archive/screenshot/) : captures de l'application historique.
-- [docs/inventaire-fonctionnel-actuel.md](./docs/inventaire-fonctionnel-actuel.md) et [docs/architecture-cible-svelte-node.md](./docs/architecture-cible-svelte-node.md) : inventaire et architecture cible.
+- [docs/migration-v1-to-v2/02-inventaire-fonctionnel-actuel.md](./docs/migration-v1-to-v2/02-inventaire-fonctionnel-actuel.md) et [docs/migration-v1-to-v2/01.1-architecture-cible-svelte-node.md](./docs/migration-v1-to-v2/01.1-architecture-cible-svelte-node.md) : inventaire et architecture cible.
 
 ## Conventions techniques
 

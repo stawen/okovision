@@ -5,7 +5,7 @@
 - Utiliser `npm run dev:setup` avec le fichier privé `.env.appsetup` pour démarrer
   l'application contre une base locale sans tables ni données. Ce mode est
   distinct du développement avec fixtures et recrée uniquement sa base jetable.
-  Voir le [guide local](./installation-et-exploitation.md#tester-le-premier-lancement-avec-une-base-vierge).
+  Voir le [guide local](../configuration-env-de-dev.md#tester-le-premier-lancement-avec-une-base-vierge).
 - Réalisé : détection de `oko_capteur`, formulaire `/setup` sans jeton ni connexion
   préalable tant que l'installation est incomplète, installation de `setup/install.sql` après
   validation et mot de passe admin choisi (sans compte de démonstration).
@@ -24,7 +24,7 @@
 - [Knex.js](https://knexjs.org/guide/migrations.html) est intégré avec le pilote
   `mysql2`, sans changer les repositories existants. Les commandes de création,
   de statut et d'application sont décrites dans le
-  [guide des migrations](./installation-et-exploitation.md#migrations-de-structure-avec-knex).
+  [guide des migrations](../configuration-env-de-dev.md#migrations-de-structure-avec-knex).
   Elles réutilisent les variables `DB_*`, les secrets par fichier et les options
   TLS. La première migration ajoute uniquement `oko_configuration`; le setup
   l'applique avant d'enregistrer les valeurs.
@@ -49,7 +49,7 @@
 
 Le [site de présentation d'Okovision](https://bertrandgorge.github.io/okovision/)
 décrit des fonctionnalités plus larges que celles actuellement portées dans
-cette migration. La liste ci-dessous les compare à l'[état à date](./etat-a-date-de-la-migration.md)
+cette migration. La liste ci-dessous les compare à l'[état à date](./06-etat-a-date-de-la-migration.md)
 du dépôt; la présence d'une fonction sur le site ne signifie pas qu'elle est
 déjà disponible ici.
 
@@ -166,10 +166,10 @@ dans la section suivante.
 Le fork [`nicouchot/okovision-ha-api`](https://github.com/nicouchot/okovision-ha-api)
 documente une intégration V4.00b par API JSON : configuration d'un port et
 d'un mot de passe, récupération des journaux via `log0` et lecture des valeurs
-instantanées via `/all?`. Le [legacy](../archive/php/pensebete.md) s'appuie sur
+instantanées via `/all?`. Le [legacy](../../archive/php/pensebete.md) s'appuie sur
 les CSV HTTP du Touch et indique que l'accès aux journaux change à partir du
 firmware 4; le portage actuel liste encore les CSV de
-`/logfiles/pelletronic/` dans [boiler-import.ts](../src/lib/server/boiler-import.ts).
+`/logfiles/pelletronic/` dans [boiler-import.ts](../../src/lib/server/boiler-import.ts).
 
 La documentation de l'[API JSON ÖkoFEN](https://github.com/chaozmc/oekofen-json-documentation)
 est communautaire, issue en partie d'essais et comporte des champs non décrits.
@@ -220,15 +220,8 @@ L'API Home Assistant et les calculs supplémentaires d'énergie/coût du fork
 évaluer comme fonctionnalités indépendantes, après validation de leurs besoins,
 formules et impacts sur les données historiques.
 
-## Clarifier le stockage de la configuration
-
-- La configuration est actuellement lue depuis `config.json`. L'architecture cible ne prévoit pas de modification du schéma métier; décider d'abord si un besoin concret justifie de déplacer certains paramètres en base.
-- Si cette évolution est retenue, définir les champs, les droits et la procédure de migration avant toute modification du schéma. Tester les écritures et la migration uniquement sur une copie isolée et sauvegardée.
-- Pour les tests de connexion, utiliser les paramètres du fichier privé `.env` sans les recopier dans le dépôt. Sur la base existante, limiter les vérifications à la lecture.
-
 
 ## Preparation V2
-
 
 La V2 inclus des nouvelles fonctionnalites pour les données, et aussi la communication avec les version du Firmware V4
 
