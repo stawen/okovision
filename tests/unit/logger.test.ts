@@ -67,12 +67,12 @@ describe('journalisation serveur', () => {
 	it('signale une langue invalide sans utiliser silencieusement le français', () => {
 		const output = vi.spyOn(console, 'error').mockImplementation(() => {});
 		try {
-			vi.stubEnv('APP_LANG', 'DE');
+			vi.stubEnv('APP_LANG', 'IT');
 			logger.child({ component: 'test' }).error('databaseCheckFailed', new Error('original'));
 			expect(JSON.parse(output.mock.calls[0][0] as string)).toMatchObject({
 				level: 'error',
 				event: 'databaseCheckFailed',
-				message: 'APP_LANG doit être FR ou EN / APP_LANG must be FR or EN.',
+				message: 'APP_LANG doit être FR, EN, ES ou DE / APP_LANG must be FR, EN, ES or DE.',
 				err: { message: 'original' }
 			});
 		} finally {

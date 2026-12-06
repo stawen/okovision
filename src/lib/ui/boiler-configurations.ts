@@ -57,6 +57,64 @@ const en: typeof fr = {
 	loading: 'Operation in progress…'
 };
 
+const es: typeof fr = {
+	edit: 'Editar', modified: 'Modificado', pending: 'Hay cambios pendientes de guardar y aplicar a la caldera.',
+	leave: 'Hay cambios pendientes en la caldera. ¿Salir de esta página?',
+	sensorError: 'No se pudieron cargar los límites del parámetro.', value: 'Nuevo valor', cancel: 'Cancelar',
+	validate: 'Validar', min: 'Mínimo', max: 'Máximo', invalid: 'Valor no válido o fuera de los límites.',
+	increase: 'Aumentar el valor', decrease: 'Disminuir el valor',
+	applied: 'Configuración guardada, aplicada y verificada en la caldera.',
+	description: 'Descripción',
+	save: 'Guardar y aplicar', saveHelp: 'Al guardar, los cambios se aplican inmediatamente a la caldera.',
+	intro: 'Consulte, cargue o elimine las configuraciones guardadas de la caldera.',
+	empty: 'No hay configuraciones guardadas.',
+	view: 'Ver', previewTitle: 'Configuración guardada', close: 'Cerrar',
+	load: 'Cargar en los ajustes', delete: 'Eliminar', deleteConfirm: 'Solo se eliminará el registro; la caldera no cambiará.',
+	loadConfirmTitle: '¿Cargar esta configuración?', deleteConfirmTitle: '¿Eliminar esta configuración?',
+	incomplete: 'Algunos ajustes no están disponibles: no se puede guardar una configuración completa.',
+	offline: 'Caldera no disponible: todavía se pueden consultar las configuraciones guardadas.',
+	databaseError: 'No se pudieron cargar las configuraciones guardadas.',
+	error: 'No se pudo completar la operación. Compruebe los datos y los registros.',
+	saveUncertain: 'El resultado del guardado y del comando es incierto: compruebe la lista y la caldera, y vuelva a cargar los ajustes antes de intentarlo de nuevo.',
+	savedApplyFailed: 'Configuración guardada, pero no se pudo aplicar a la caldera.',
+	conflict: 'El valor de la caldera ha cambiado desde su lectura. Vuelva a cargar los ajustes antes de intentarlo de nuevo.',
+	duplicate: 'Ya existe una configuración con esta fecha y hora.',
+	uncertain: 'El resultado del comando es incierto: compruebe la caldera y vuelva a cargar la página antes de intentarlo de nuevo.',
+	loaded: 'Configuración cargada en los ajustes, sin aplicarla a la caldera.',
+	loadedPartial: 'Configuración parcial: solo se han cargado los parámetros disponibles.',
+	replaceConfirm: '¿Reemplazar los cambios pendientes por esta configuración?',
+	loading: 'Operación en curso…'
+};
+
+const de: typeof fr = {
+	edit: 'Bearbeiten', modified: 'Geändert', pending: 'Änderungen müssen noch gespeichert und auf den Kessel angewendet werden.',
+	leave: 'Es gibt noch nicht übernommene Kesseländerungen. Diese Seite verlassen?',
+	sensorError: 'Parametergrenzwerte konnten nicht geladen werden.', value: 'Neuer Wert', cancel: 'Abbrechen',
+	validate: 'Bestätigen', min: 'Minimum', max: 'Maximum', invalid: 'Ungültiger Wert oder außerhalb der Grenzwerte.',
+	increase: 'Wert erhöhen', decrease: 'Wert verringern',
+	applied: 'Konfiguration gespeichert, angewendet und am Kessel überprüft.',
+	description: 'Beschreibung',
+	save: 'Speichern und anwenden', saveHelp: 'Beim Speichern werden die Änderungen sofort auf den Kessel angewendet.',
+	intro: 'Gespeicherte Kesselkonfigurationen anzeigen, laden oder löschen.',
+	empty: 'Keine gespeicherten Konfigurationen.',
+	view: 'Anzeigen', previewTitle: 'Gespeicherte Konfiguration', close: 'Schließen',
+	load: 'In Einstellungen laden', delete: 'Löschen', deleteConfirm: 'Nur der gespeicherte Eintrag wird gelöscht; der Kessel wird nicht geändert.',
+	loadConfirmTitle: 'Diese Konfiguration laden?', deleteConfirmTitle: 'Diese Konfiguration löschen?',
+	incomplete: 'Einige Einstellungen sind nicht verfügbar: Eine vollständige Konfiguration kann nicht gespeichert werden.',
+	offline: 'Kessel nicht verfügbar: Gespeicherte Konfigurationen können weiterhin angezeigt werden.',
+	databaseError: 'Gespeicherte Konfigurationen konnten nicht geladen werden.',
+	error: 'Vorgang fehlgeschlagen. Prüfen Sie die Daten und Serverprotokolle.',
+	saveUncertain: 'Das Ergebnis des Speicherns und Befehls ist unklar: Prüfen Sie die Liste und den Kessel und laden Sie die Einstellungen vor einem erneuten Versuch neu.',
+	savedApplyFailed: 'Konfiguration gespeichert, konnte aber nicht auf den Kessel angewendet werden.',
+	conflict: 'Der Kesselwert hat sich seit dem Auslesen geändert. Laden Sie die Einstellungen vor einem erneuten Versuch neu.',
+	duplicate: 'Zu diesem Datum und dieser Uhrzeit gibt es bereits eine Konfiguration.',
+	uncertain: 'Das Ergebnis des Befehls ist unklar: Prüfen Sie den Kessel und laden Sie die Seite vor einem erneuten Versuch neu.',
+	loaded: 'Konfiguration in die Einstellungen geladen, ohne sie auf den Kessel anzuwenden.',
+	loadedPartial: 'Teilkonfiguration: Es wurden nur verfügbare Parameter geladen.',
+	replaceConfirm: 'Ausstehende Änderungen durch diese Konfiguration ersetzen?',
+	loading: 'Vorgang läuft…'
+};
+
 export function boilerConfigurationText(language: Language): Record<keyof typeof fr, string> {
-	return language === 'fr' ? fr : en;
+	return { fr, en, es, de }[language];
 }

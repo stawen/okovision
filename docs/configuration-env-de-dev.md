@@ -250,7 +250,7 @@ La table contient les entrées `chaudiere`, `tcRef`, `poidsPellet`,
 fichier privé n'est importé silencieusement; saisir les valeurs vérifiées dans
 le formulaire.
 
-- `APP_LANG=FR` ou `APP_LANG=EN` dans `.env` choisit la langue de l'installation;
+- `APP_LANG=FR`, `EN`, `ES` ou `DE` dans `.env` choisit la langue de l'installation;
   français par défaut. Une valeur vide ou inconnue est une erreur.
 - `poidsPellet` : poids de granulés en grammes par minute de vis.
 - `timezone` : fuseau IANA de l'installation.

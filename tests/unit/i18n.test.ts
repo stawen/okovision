@@ -4,6 +4,9 @@ import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import Layout from '../../src/routes/+layout.svelte';
 import { handle, handleError } from '../../src/hooks.server';
+import { numberLocale, uiMessages } from '../../src/lib/ui/i18n';
+import { setupMessages } from '../../src/lib/ui/setup';
+import { boilerConfigurationText } from '../../src/lib/ui/boiler-configurations';
 
 vi.mock('../../src/lib/server/setup', () => ({ getSetupStatus: async () => 'ready' }));
 vi.mock('../../src/lib/server/scheduler', () => ({ initializeJobs: vi.fn() }));
@@ -13,7 +16,9 @@ describe('langue de l’interface', () => {
 
 	it.each([
 		['FR', 'fr'],
-		['en', 'en']
+		['en', 'en'],
+		['es', 'es'],
+		['DE', 'de']
 	] as const)('transmet %s au layout et au HTML initial', async (configured, expected) => {
 		vi.stubEnv('APP_LANG', configured);
 		const partialEvent: Pick<RequestEvent, 'locals' | 'cookies' | 'setHeaders' | 'url' | 'route'> = {
@@ -34,14 +39,16 @@ describe('langue de l’interface', () => {
 	});
 
 	it('refuse une langue invalide sans utiliser une autre langue', async () => {
-		vi.stubEnv('APP_LANG', 'DE');
+		vi.stubEnv('APP_LANG', 'IT');
 		const event = { locals: {} } as RequestEvent;
 		await expect(handle({ event, resolve: async () => new Response() })).rejects.toThrow('APP_LANG');
 	});
 
 	it.each([
 		['fr', 'Aller au contenu', 'Navigation principale'],
-		['en', 'Skip to content', 'Main navigation']
+		['en', 'Skip to content', 'Main navigation'],
+		['es', 'Saltar al contenido', 'Navegación principal'],
+		['de', 'Zum Inhalt springen', 'Hauptnavigation']
 	] as const)('traduit le layout en %s', (language, skip, navigation) => {
 		const children = createRawSnippet(() => ({ render: () => '<div></div>' }));
 		const { body } = render(Layout, { props: { params: {}, data: { language, member: null, pathname: '/' }, children } });
@@ -49,14 +56,25 @@ describe('langue de l’interface', () => {
 		expect(body).toContain(`aria-label="${navigation}"`);
 	});
 
+	it('fournit les dictionnaires espagnol et allemand ainsi que leurs formats régionaux', () => {
+		expect(uiMessages('es').pageTitle).toBe('OkoVision — Supervisión de la caldera');
+		expect(uiMessages('de').pageTitle).toBe('OkoVision — Kesselüberwachung');
+		expect(numberLocale('es')).toBe('es-ES');
+		expect(numberLocale('de')).toBe('de-DE');
+		expect(setupMessages('es').title).toBe('Configuración posterior a la instalación');
+		expect(setupMessages('de').title).toBe('Nachinstallation');
+		expect(boilerConfigurationText('es').save).toBe('Guardar y aplicar');
+		expect(boilerConfigurationText('de').save).toBe('Speichern und anwenden');
+	});
+
 	it('traduit les erreurs de framework sans exposer de détails internes', () => {
-		const event = { locals: { language: 'fr' } } as RequestEvent;
+		const event = { locals: { language: 'es' } } as RequestEvent;
 		expect(handleError({ kind: 'framework', error: { status: 404, message: 'Not Found' }, event }))
-			.toEqual({ message: 'Page introuvable.' });
+			.toEqual({ message: 'Página no encontrada.' });
 		const output = vi.spyOn(console, 'error').mockImplementation(() => {});
 		try {
 			expect(handleError({ kind: 'unknown', error: new Error('détail privé'), event }))
-				.toEqual({ message: 'Une erreur interne est survenue.' });
+				.toEqual({ message: 'Se ha producido un error interno.' });
 			expect(output).toHaveBeenCalledOnce();
 		} finally {
 			output.mockRestore();

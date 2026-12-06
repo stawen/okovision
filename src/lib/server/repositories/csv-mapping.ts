@@ -1,6 +1,8 @@
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 import fr from '../csv-dictionaries/fr.json' with { type: 'json' };
 import en from '../csv-dictionaries/en.json' with { type: 'json' };
+import es from '../csv-dictionaries/es.ts';
+import de from '../csv-dictionaries/de.ts';
 import type { Language } from '../../ui/i18n.ts';
 
 export interface CsvSensor {
@@ -83,7 +85,7 @@ export function createCsvMappingRepository(db: Pick<Pool, 'execute' | 'query'>) 
 				if (rows.length) throw new Error('History is not empty');
 			}
 
-			const dictionary: Record<string, DictionaryEntry> = language === 'fr' ? fr : en;
+			const dictionary: Record<string, DictionaryEntry> = { fr, en, es, de }[language];
 			let lastColumn = Math.max(1, ...used);
 			const additions: { name: string; position: number; column: number; original: string; type: string; boiler: string }[] = [];
 			const positions = new Map<number, number>();

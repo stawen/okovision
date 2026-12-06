@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { enhance, type SubmitFunction } from '$app/forms';
 	import { tick } from 'svelte';
-	import { uiMessages } from '#lib/ui/i18n.js';
+	import { numberLocale, uiMessages } from '#lib/ui/i18n.js';
 	import type { ManagedSiloEvent, SiloEventType } from '#lib/server/repositories/silo-events.js';
 	import type { PageProps } from './$types';
 
@@ -68,7 +68,7 @@
 	}
 
 	function formatNumber(value: number): string {
-		return new Intl.NumberFormat(data.language === 'fr' ? 'fr-FR' : 'en-US').format(value);
+		return new Intl.NumberFormat(numberLocale(data.language)).format(value);
 	}
 
 	function eventDetails(event: ManagedSiloEvent): string {

@@ -31,7 +31,13 @@
 	});
 
 	function displayDate(day: string): string {
-		return data.language === 'fr' ? day.split('-').reverse().join('/') : day;
+		const [year, month, date] = day.split('-');
+		switch (data.language) {
+			case 'en': return day;
+			case 'de': return `${date}.${month}.${year}`;
+			case 'fr':
+			case 'es': return `${date}/${month}/${year}`;
+		}
 	}
 
 	function selectPeriod(event: SubmitEvent) {

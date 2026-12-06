@@ -9,6 +9,6 @@ export const handleError: HandleClientError = ({ kind, error }) => {
 	if (kind === 'unknown') console.error(error);
 	if (kind === 'app') return;
 	const language = document.documentElement.lang;
-	if (language !== 'fr' && language !== 'en') return;
+	if (language !== 'fr' && language !== 'en' && language !== 'es' && language !== 'de') return;
 	return { message: publicErrorMessage(language, kind === 'unknown' ? 500 : error.status) };
 };

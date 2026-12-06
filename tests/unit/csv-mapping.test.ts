@@ -68,7 +68,20 @@ describe('matrice CSV', () => {
 		]);
 	});
 
-	it.each(['fr', 'en'] as const)('associe les capteurs corrigés à la bonne variable chaudière en %s', async (language) => {
+	it.each([
+		['es', 'Temperatura exterior'],
+		['de', 'Außentemperatur']
+	] as const)('utilise les libellés %s pour les capteurs CSV', async (language, expectedName) => {
+		const execute = vi.fn().mockResolvedValueOnce([[], []]).mockResolvedValue([{}, []]);
+		const query = vi.fn().mockResolvedValueOnce([baseColumns, []]).mockResolvedValueOnce([[], []]).mockResolvedValue([{}, []]);
+
+		await createCsvMappingRepository({ execute, query } as never)
+			.update('Datum;Zeit;AT [°C];', language, 'create');
+
+		expect(execute.mock.calls[1][1]?.[0]).toBe(expectedName);
+	});
+
+	it.each(['fr', 'en', 'es', 'de'] as const)('associe les capteurs corrigés à la bonne variable chaudière en %s', async (language) => {
 		const mappings = [
 			['HK2 RT Ist[°C]', 'CAPPL:LOCAL.L_hk[1].raumtemp_ist'],
 			['HK2 RT Soll[°C]', 'CAPPL:LOCAL.L_hk[1].raumtemp_soll'],
@@ -98,7 +111,7 @@ describe('matrice CSV', () => {
 		}
 	});
 
-	it.each(['fr', 'en'] as const)('reconnaît les colonnes supplémentaires de chaudière en %s', async (language) => {
+	it.each(['fr', 'en', 'es', 'de'] as const)('reconnaît les colonnes supplémentaires de chaudière en %s', async (language) => {
 		const mappings = [
 			['HK1 Mischer', 'CAPPL:LOCAL.L_hk[0].mischer'],
 			['HK2 Mischer', 'CAPPL:LOCAL.L_hk[1].mischer'],
