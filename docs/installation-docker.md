@@ -22,14 +22,14 @@ une base MariaDB sur la même machine, ou une base MySQL/MariaDB déjà existant
        image: ghcr.io/stawen/okovision:latest
        restart: unless-stopped
        environment:
-         ORIGIN: "http://localhost:3000"
+         ORIGIN: "http://<VOTRE_IP>:3001"
          DB_ADRESSE: "database:3306"
          DB_NAME: "okovision"
          DB_USER: "okovision"
          DB_PASSWORD: "mot-de-passe-a-remplacer"
          DB_TLS_MODE: "disabled"
        ports:
-         - "127.0.0.1:3000:3000"
+         - "<VOTRE_IP>:3001:3000"
        depends_on:
          database:
            condition: service_healthy
@@ -56,6 +56,7 @@ une base MariaDB sur la même machine, ou une base MySQL/MariaDB déjà existant
 
    volumes:
      okovision-db:
+      name: okovision-db-local
    ```
 
 2. Remplacez le tag de l'image par un tag publié. Choisissez un mot de passe
@@ -93,14 +94,14 @@ change pas les comptes d'une base déjà initialisée.
        image: ghcr.io/stawen/okovision:latest
        restart: unless-stopped
        environment:
-         ORIGIN: "http://localhost:3000"
+         ORIGIN: "http://<VOTRE_IP>:3000"
          DB_ADRESSE: "adresse-de-la-base:3306"
          DB_NAME: "okovision"
          DB_USER: "utilisateur-a-remplacer"
          DB_PASSWORD: "mot-de-passe-a-remplacer"
          DB_TLS_MODE: "verify"
        ports:
-         - "127.0.0.1:3000:3000"
+         - "<VOTRE_IP>:3000:3000"
        read_only: true
        tmpfs:
          - /tmp
@@ -137,10 +138,28 @@ essais sur une copie isolée, sans accès à une chaudière réelle.
 
 ## Utilisation
 
-Ouvrez <http://localhost:3000> sur la machine qui héberge Docker. Pour accéder à
+Ouvrez <http://<VOTRE_IP>:3000> sur la machine qui héberge Docker. Pour accéder à
 l'application depuis une autre machine, utilisez un reverse proxy HTTPS et
 remplacez `ORIGIN` par l'URL utilisée dans le navigateur. Ne publiez pas
 directement l'application sur Internet.
+
+Pour un essai direct sur un réseau local de confiance, adaptez plutôt les
+sections `environment` et `ports` de l'une ou l'autre option :
+
+```yaml
+environment:
+  ORIGIN: "http://<VOTRE_IP>:3000"
+  # Conservez les autres variables de l'option choisie.
+ports:
+  - "<VOTRE_IP>:3000:3000"
+```
+
+Remplacez `<VOTRE_IP>` aux deux endroits par l'adresse réseau de la machine qui
+héberge Docker, puis ouvrez `http://<VOTRE_IP>:3000` depuis l'autre machine.
+L'adresse `127.0.0.1` des exemples ne permet pas cet accès : elle limite
+l'écoute à la machine Docker. Si vous changez le port côté hôte, adaptez aussi
+le port dans `ORIGIN` ; le port du conteneur reste `3000`. Pour une utilisation
+durable, préférez le reverse proxy HTTPS.
 
 Sur une base neuve, ouvrez `/setup` pour créer les tables et le compte
 administrateur. Réservez ce parcours à l'administrateur. La collecte peut
