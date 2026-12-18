@@ -5,6 +5,8 @@ import { uiMessages, type Language } from '#lib/ui/i18n.js';
 import { readHistoryConfig } from '#lib/server/config.js';
 import { getDataAccess } from '#lib/server/data-access.js';
 import { logger } from '#lib/server/logger.js';
+import { recoverEnergy } from '#lib/server/collection.js';
+import { estimatedEnergyPreferenceCookie, showEstimatedEnergyFromCookie } from '#lib/history-chart-preference.js';
 import type { StockStatus } from '#lib/server/repositories/maintenance.js';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -22,7 +24,7 @@ async function history(language: Language, selection: {
 	year?: string;
 	season?: string;
 	direction?: string;
-} = {}) {
+} = {}, showEstimatedEnergy = false) {
 	// Selection and each data source are handled separately so a stock failure does not hide history.
 	const text = uiMessages(language);
 	let config;
@@ -61,9 +63,18 @@ async function history(language: Language, selection: {
 	let year = requestedYear;
 	try {
 		const history = getDataAccess().history;
-		const [years, seasons, energyStatus] = await Promise.all([
+		const [years, seasons, initialEnergyStatus] = await Promise.all([
 			history.getYears(), history.getSeasons(), getDataAccess().energy.status()
 		]);
+		let energyStatus = initialEnergyStatus;
+		if (energyStatus === 'dirty') {
+			try {
+				await recoverEnergy(new AbortController().signal);
+				energyStatus = await getDataAccess().energy.status();
+			} catch (cause) {
+				log.error('dailySummariesFailed', cause, { operation: 'energyRecovery' });
+			}
+		}
 		if (yearValue === null && years.length > 0 && !years.includes(year)) {
 			year = years[0];
 		} else if (yearValue !== null && years.length > 0 && !years.includes(year)) {
@@ -98,6 +109,7 @@ async function history(language: Language, selection: {
 			monthly,
 			seasonal,
 			energyStatus,
+			showEstimatedEnergy,
 			today,
 			stock,
 			databaseError: false
@@ -115,6 +127,7 @@ async function history(language: Language, selection: {
 			monthly: null,
 			seasonal: null,
 			energyStatus: 'unavailable' as const,
+			showEstimatedEnergy,
 			today,
 			stock,
 			databaseError: true
@@ -122,13 +135,13 @@ async function history(language: Language, selection: {
 	}
 }
 
-export const load: PageServerLoad = async ({ url, locals }) => {
+export const load: PageServerLoad = async ({ url, locals, cookies }) => {
 	if (url.search) redirect(303, resolve('/history'));
-	return history(locals.language);
+	return history(locals.language, {}, showEstimatedEnergyFromCookie(cookies.get(estimatedEnergyPreferenceCookie)));
 };
 
 export const actions: Actions = {
-	default: async ({ request, locals }) => {
+	default: async ({ request, locals, cookies }) => {
 		const form = await request.formData();
 		const month = form.get('month');
 		const year = form.get('year');
@@ -141,6 +154,6 @@ export const actions: Actions = {
 		}
 		return history(locals.language, {
 			month, year, season: season ?? undefined, direction: direction ?? undefined
-		});
+		}, showEstimatedEnergyFromCookie(cookies.get(estimatedEnergyPreferenceCookie)));
 	}
 };

@@ -111,10 +111,7 @@ export async function completeSetup(values: ConfigurationValues, password: strin
 		} finally {
 			await migrations.destroy();
 		}
-		const [energyState] = await connection.execute<ResultSetHeader>(
-			'UPDATE oko_energy_state SET dirty = 1 WHERE id = 1'
-		);
-		if (energyState.affectedRows !== 1) throw new Error('Missing energy state');
+		await connection.execute('UPDATE oko_resume_day SET cumul_partiel = NULL');
 		await saveConfiguration(connection, values);
 		if (createInitialSeason) {
 			await createSeasonsRepository(connection).createSeason(todayInTimezone(values.timezone));

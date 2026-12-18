@@ -43,6 +43,13 @@ export async function withWriteLock<T>(signal: AbortSignal, run: (connection: Co
 	}
 }
 
+export async function recoverEnergy(signal: AbortSignal): Promise<void> {
+	await withWriteLock(signal, async (db, lockedSignal) => {
+		const energy = createEnergyRepository(db);
+		if (await energy.status() === 'dirty') await energy.rebuild(lockedSignal);
+	});
+}
+
 function todayInTimezone(timezone: string): string {
 	const parts = new Intl.DateTimeFormat('en-CA', {
 		timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit'

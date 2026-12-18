@@ -82,7 +82,7 @@ describe('requêtes de synthèse historique', () => {
 		]]);
 		const result = await history.getMonthlyHistory(2, 2024, true, '2024-02-04');
 		expect(result.indicators).toMatchObject({ energy: 12.3, energyPartial: true });
-		expect(execute.mock.calls[1][0]).toContain('(SELECT dirty FROM oko_energy_state WHERE id = 1) = 0');
+		expect(execute.mock.calls[1][0]).toContain('pending.cumul_partiel IS NULL');
 	});
 });
 

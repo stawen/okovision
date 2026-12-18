@@ -6,6 +6,7 @@
 	interface Props {
 		kind: 'monthly' | 'season';
 		language: Language;
+		showEstimatedEnergy: boolean;
 		today: string;
 		hasData: boolean;
 		monthlyData: {
@@ -38,13 +39,13 @@
 	const seasonConsumptionScale = { max: 2000, tickInterval: 500 };
 	const seasonCyclesScale = { max: 400, tickInterval: 100 };
 
-	let { kind, language, today, hasData, monthlyData, seasonalData }: Props = $props();
+	let { kind, language, showEstimatedEnergy, today, hasData, monthlyData, seasonalData }: Props = $props();
 	let container: HTMLDivElement | undefined = $state();
 	let renderError = $state(false);
 	let instance: Highcharts.Chart | undefined = $state();
 	let text = $derived(uiMessages(language));
 	let seriesNames = $derived(
-		kind === 'monthly'
+		(kind === 'monthly'
 			? [
 					{ name: text.maxOutside, color: '#e65050', shape: 'line' },
 					{ name: text.minOutside, color: '#3972e8', shape: 'line' },
@@ -61,7 +62,7 @@
 					{ name: text.historyBurnerCycles, color: '#ecb962', shape: 'box' },
 					{ name: text.hotWaterConsumption, color: '#389448', shape: 'line' },
 					{ name: text.historyEnergy, color: '#FF6B35', shape: 'box' }
-				]
+				]).filter((_, index) => showEstimatedEnergy || index !== (kind === 'monthly' ? 5 : 6))
 	);
 	let accessibleLabel = $derived(kind === 'monthly' ? text.historyMonthlyTitle : text.historySeasonTitle);
 	let hasOutOfRangeValues = $derived(
@@ -125,6 +126,8 @@
 			);
 		chart.xAxis[0]?.setCategories(categories, false);
 		values.forEach((value, index) => chart.series[index]?.setData(value.slice(), false, false, false));
+		chart.series[kind === 'monthly' ? 5 : 6]?.setVisible(showEstimatedEnergy, false);
+		chart.yAxis[3]?.update({ visible: showEstimatedEnergy }, false);
 		chart.redraw(false);
 	});
 
@@ -145,7 +148,7 @@
 							{ type: 'column', name: text.consumption, color: '#75aee7', data: [], yAxis: 1, zIndex: 1 },
 							{ type: 'spline', name: text.historyDegreeDays, color: '#858585', data: [], yAxis: 1, zIndex: 4, marker: { enabled: true } },
 							{ type: 'column', name: text.historyBurnerCycles, color: '#ecb962', data: [], yAxis: 2 },
-							{ type: 'column', name: text.historyEnergy, color: '#FF6B35', data: [], yAxis: 3, dataLabels: { enabled: true, rotation: -90, color: '#fff' } }
+							{ type: 'column', name: text.historyEnergy, color: '#FF6B35', data: [], yAxis: 3, visible: showEstimatedEnergy, dataLabels: { enabled: true, rotation: -90, color: '#fff' } }
 						]
 					: [
 							{ type: 'spline', name: text.maxOutside, color: '#e65050', data: [], zIndex: 3, marker: { enabled: true } },
@@ -154,7 +157,7 @@
 							{ type: 'spline', name: text.historyDegreeDays, color: '#858585', data: [], yAxis: 1, zIndex: 4, marker: { enabled: true } },
 							{ type: 'column', name: text.historyBurnerCycles, color: '#ecb962', data: [], yAxis: 2 },
 							{ type: 'spline', name: text.hotWaterConsumption, color: '#389448', data: [], yAxis: 1, zIndex: 1, marker: { enabled: true } },
-							{ type: 'column', name: text.historyEnergy, color: '#FF6B35', data: [], yAxis: 3, dataLabels: { enabled: true, rotation: -90, color: '#fff' } }
+							{ type: 'column', name: text.historyEnergy, color: '#FF6B35', data: [], yAxis: 3, visible: showEstimatedEnergy, dataLabels: { enabled: true, rotation: -90, color: '#fff' } }
 						];
 
 			const axes: Highcharts.YAxisOptions[] = [
@@ -187,6 +190,7 @@
 					gridLineWidth: 0,
 					title: { text: `${text.historyEnergy} (kWh)`, style: { color: '#c34b25' } },
 					min: 0,
+					visible: showEstimatedEnergy,
 					opposite: true
 				}
 			];

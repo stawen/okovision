@@ -56,6 +56,14 @@
       ],
     },
   ]);
+  let visibleIndicatorGroups = $derived(
+    current.showEstimatedEnergy
+      ? indicatorGroups
+      : indicatorGroups.map((group) => ({
+          ...group,
+          items: group.items.filter((item) => item.key !== "energy"),
+        })),
+  );
 
   function format(value: number | null, digits: number): string {
     return value === null
@@ -209,7 +217,7 @@
     </div>
 
     {@render MetricGroups({
-      groups: indicatorGroups,
+      groups: visibleIndicatorGroups,
       label: text.historyMonthlyTitle,
       unavailable: text.unavailable,
       indicators: current.monthly?.indicators ?? null,
@@ -221,10 +229,13 @@
       <HistoryChart
         kind="monthly"
         language={data.language}
+        showEstimatedEnergy={current.showEstimatedEnergy}
         today={current.today}
         monthlyData={current.monthly?.chart ?? null}
         seasonalData={null}
-        hasData={Object.values(current.monthly?.chart ?? {}).some((series) => series.some((value) => value !== null))}
+        hasData={Object.entries(current.monthly?.chart ?? {}).some(([key, series]) =>
+          (key !== "energy" || current.showEstimatedEnergy) && series.some((value) => value !== null),
+        )}
       />
     </div>
   </section>
@@ -254,7 +265,7 @@
     </div>
 
     {@render MetricGroups({
-      groups: indicatorGroups,
+      groups: visibleIndicatorGroups,
       label: text.historySeasonTitle,
       unavailable: text.unavailable,
       indicators: current.seasonal?.indicators ?? null,
@@ -266,12 +277,16 @@
       <HistoryChart
         kind="season"
         language={data.language}
+        showEstimatedEnergy={current.showEstimatedEnergy}
         today={current.today}
         monthlyData={null}
         seasonalData={current.seasonal}
         hasData={current.seasonal?.months.some((month) =>
           `${month.year}-${String(month.month).padStart(2, "0")}` !== current.today.slice(0, 7)
-          && [month.max, month.min, month.consumption, month.dju, month.cycles, month.ecs, month.energy].some((value) => value !== null),
+          && [
+            month.max, month.min, month.consumption, month.dju, month.cycles, month.ecs,
+            ...(current.showEstimatedEnergy ? [month.energy] : []),
+          ].some((value) => value !== null),
         ) ?? false}
       />
     </div>
@@ -290,7 +305,9 @@
               <th scope="col">{text.historyTableDju}</th>
               <th scope="col">{text.historyTableConsumption}</th>
               <th scope="col">{text.historyTableEcs}</th>
-              <th scope="col">{text.historyEnergy} (kWh)</th>
+              {#if current.showEstimatedEnergy}
+                <th scope="col">{text.historyEnergy} (kWh)</th>
+              {/if}
               <th scope="col">{text.historyTableEfficiency}</th>
             </tr>
           </thead>
@@ -303,12 +320,14 @@
                   <td>{@render TableValue(month.dju, 2)}</td>
                   <td>{@render TableValue(month.consumption, 2)}</td>
                   <td>{@render TableValue(month.ecs, 2)}</td>
-                  <td>{@render TableValue(month.energy, 2)}{#if month.energyPartial} <span title={text.historyEnergyPartial} aria-label={text.historyEnergyPartial}>*</span>{/if}</td>
+                  {#if current.showEstimatedEnergy}
+                    <td>{@render TableValue(month.energy, 2)}{#if month.energyPartial} <span title={text.historyEnergyPartial} aria-label={text.historyEnergyPartial}>*</span>{/if}</td>
+                  {/if}
                   <td>{@render TableValue(month.efficiency, 2)}</td>
                 </tr>
               {/each}
             {:else}
-              <tr><td colspan="7">{text.historyTableUnavailable}</td></tr>
+              <tr><td colspan={current.showEstimatedEnergy ? 7 : 6}>{text.historyTableUnavailable}</td></tr>
             {/if}
           </tbody>
         </table>

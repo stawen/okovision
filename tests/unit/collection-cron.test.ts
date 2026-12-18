@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
 	complete: vi.fn(),
 	save: vi.fn(),
 	importCsv: vi.fn(),
+	energyStatus: vi.fn(),
+	energyRebuild: vi.fn(),
 	connection: {
 		execute: vi.fn(),
 		on: vi.fn(),
@@ -33,10 +35,14 @@ vi.mock('../../src/lib/server/repositories/daily-summary', () => ({
 	createDailySummaryRepository: () => ({ isDayComplete: mocks.complete, save: mocks.save })
 }));
 vi.mock('../../src/lib/server/repositories/energy', () => ({
-	createEnergyRepository: () => ({ mutate: (_signal: AbortSignal, mutation: () => Promise<unknown>) => mutation() })
+	createEnergyRepository: () => ({
+		mutate: (_signal: AbortSignal, mutation: () => Promise<unknown>) => mutation(),
+		status: mocks.energyStatus,
+		rebuild: mocks.energyRebuild
+	})
 }));
 
-import { collectBoiler, importManualFile } from '../../src/lib/server/collection';
+import { collectBoiler, importManualFile, recoverEnergy } from '../../src/lib/server/collection';
 
 describe('collecte planifiée', () => {
 	afterEach(() => {
@@ -119,5 +125,14 @@ describe('collecte planifiée', () => {
 		expect(mocks.importCsv).not.toHaveBeenCalled();
 		expect(mocks.save).not.toHaveBeenCalled();
 		expect(mocks.connection.destroy).toHaveBeenCalledOnce();
+	});
+
+	it('reprend uniquement les synthèses invalidées sous le verrou partagé', async () => {
+		mocks.energyStatus.mockResolvedValueOnce('dirty').mockResolvedValueOnce('ready');
+		await recoverEnergy(new AbortController().signal);
+		await recoverEnergy(new AbortController().signal);
+		expect(mocks.energyRebuild).toHaveBeenCalledOnce();
+		expect(mocks.energyRebuild).toHaveBeenCalledWith(expect.any(AbortSignal));
+		expect(mocks.connection.execute).toHaveBeenCalledTimes(2);
 	});
 });

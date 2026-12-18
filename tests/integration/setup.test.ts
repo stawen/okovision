@@ -5,6 +5,8 @@ import { configurationParameters, type ConfigurationValues } from '../../src/lib
 import { databaseOptions } from '../../src/lib/server/database.ts';
 import { completeSetup, getSetupStatus, SetupError } from '../../src/lib/server/setup.ts';
 import { createUsersRepository } from '../../src/lib/server/repositories/users.ts';
+import { createEnergyRepository } from '../../src/lib/server/repositories/energy.ts';
+import { createHistoryRepository } from '../../src/lib/server/repositories/history.ts';
 import { todayInTimezone } from '../../src/lib/utils/dates.ts';
 
 test('post-installation sur la base Docker vierge dédiée', async (t) => {
@@ -30,8 +32,7 @@ test('post-installation sur la base Docker vierge dédiée', async (t) => {
 		await t.test('installe une base réellement vierge sans confirmation forcée', async () => {
 			await completeSetup(values, password, false);
 			assert.equal(await getSetupStatus(connection), 'matrix');
-			const [energyState] = await connection.query<RowDataPacket[]>('SELECT id, dirty FROM oko_energy_state');
-			assert.deepEqual(energyState.map((row) => [row.id, row.dirty]), [[1, 1]]);
+			assert.equal((await connection.query<RowDataPacket[]>("SHOW TABLES LIKE 'oko_energy_state'"))[0].length, 0);
 			const startDate = todayInTimezone(values.timezone);
 			const [seasons] = await connection.query<RowDataPacket[]>(
 				"SELECT saison, DATE_FORMAT(date_debut, '%Y-%m-%d') AS startDate FROM oko_saisons"
@@ -49,6 +50,29 @@ test('post-installation sur la base Docker vierge dédiée', async (t) => {
 			assert.match(admins[0].pass, /^scrypt\$/);
 		});
 
+		await t.test('recalcule les synthèses invalidées sans table d’état', async () => {
+			await connection.execute(
+				"INSERT INTO oko_resume_day (jour, conso_kg, nb_cycle) VALUES ('2026-01-01', 2, 1), ('2026-01-02', 3, 2)"
+			);
+			const energy = createEnergyRepository(connection);
+			assert.equal(await energy.status(), 'dirty');
+			await energy.rebuild(new AbortController().signal);
+			assert.equal(await energy.status(), 'ready');
+			const [rows] = await connection.query<RowDataPacket[]>(
+				'SELECT conso_kwh, cumul_kg, cumul_kwh, cumul_partiel FROM oko_resume_day ORDER BY jour'
+			);
+			assert.deepEqual(rows.map((row) => [
+				Number(row.conso_kwh), Number(row.cumul_kg), Number(row.cumul_kwh), Number(row.cumul_partiel)
+			]), [[8.77, 2, 8.77, 0], [13.16, 5, 21.93, 0]]);
+			await connection.execute("INSERT INTO oko_dateref (jour) VALUES ('2026-01-01'), ('2026-01-02')");
+			const history = createHistoryRepository(connection);
+			assert.equal((await history.getMonthlyHistory(1, 2026, true)).indicators.energy, 21.93);
+			await connection.execute("UPDATE oko_resume_day SET cumul_partiel = NULL WHERE jour = '2026-01-02'");
+			assert.equal((await history.getMonthlyHistory(1, 2026, true)).indicators.energy, null);
+			await connection.execute("DELETE FROM oko_dateref WHERE jour IN ('2026-01-01', '2026-01-02')");
+			await connection.execute("DELETE FROM oko_resume_day WHERE jour IN ('2026-01-01', '2026-01-02')");
+		});
+
 		await t.test('protège une base partielle sans confirmation destructive', async () => {
 			await connection.query('DROP TABLE oko_capteur');
 			await connection.execute("INSERT INTO oko_resume_day (jour, conso_kg) VALUES ('2026-01-01', 123)");
@@ -59,10 +83,9 @@ test('post-installation sur la base Docker vierge dédiée', async (t) => {
 		});
 
 		await t.test('installe explicitement le SQL et le nouveau compte sans mesures de démonstration', async () => {
-			await connection.execute('UPDATE oko_energy_state SET dirty = 0 WHERE id = 1');
 			await completeSetup(values, password, true);
 			assert.equal(await getSetupStatus(connection), 'matrix');
-			assert.equal((await connection.query<RowDataPacket[]>('SELECT dirty FROM oko_energy_state WHERE id = 1'))[0][0].dirty, 1);
+			assert.equal((await connection.query<RowDataPacket[]>("SHOW TABLES LIKE 'oko_energy_state'"))[0].length, 0);
 			const [summaryColumns] = await connection.query<RowDataPacket[]>('SHOW COLUMNS FROM oko_resume_day');
 			assert.ok(summaryColumns.some((column) => column.Field === 'conso_kwh'));
 			const [columns] = await connection.query<RowDataPacket[]>('SHOW COLUMNS FROM oko_configuration');

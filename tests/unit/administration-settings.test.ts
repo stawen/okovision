@@ -33,25 +33,44 @@ const values = {
 	rendementChaudiere: '89.50'
 };
 
+function cookies(cookieValue?: string, set = vi.fn()) {
+	return {
+		get: () => cookieValue,
+		getAll: () => [],
+		set,
+		delete: vi.fn(),
+		serialize: vi.fn(),
+		parse: vi.fn()
+	};
+}
+
 function formData(overrides: Record<string, string> = {}): FormData {
 	const form = new FormData();
 	for (const [key, value] of Object.entries({ ...values, ...overrides })) form.set(key, value);
 	return form;
 }
 
-function event(member: App.Locals['member'], form = formData()): RequestEvent {
-	return {
+function event(
+	member: App.Locals['member'],
+	form = formData(),
+	cookieValue?: string,
+	setCookie = vi.fn()
+): RequestEvent {
+	const partialEvent: Pick<RequestEvent, 'request' | 'cookies' | 'locals'> = {
 		request: new Request('http://localhost/private/administration/settings', {
 			method: 'POST',
 			body: form
 		}),
+		cookies: cookies(cookieValue, setCookie),
 		locals: { language: 'fr', member }
-	} as RequestEvent;
+	};
+	return partialEvent as RequestEvent;
 }
 
-function loadEvent(member: App.Locals['member']): Parameters<typeof load>[0] {
+function loadEvent(member: App.Locals['member'], cookieValue?: string): Parameters<typeof load>[0] {
 	return {
 		...event(member),
+		cookies: cookies(cookieValue),
 		parent: async () => ({ language: 'fr', member, pathname: '/private/administration/settings' }),
 		depends: vi.fn(),
 		untrack: (fn) => fn()
@@ -64,7 +83,9 @@ describe('paramètres d’administration', () => {
 	it('charge la configuration pour un administrateur et refuse les autres membres', async () => {
 		vi.mocked(readConfiguration).mockResolvedValue(values);
 		await expect(load(loadEvent({ id: 1, name: 'admin', type: 'admin' })))
-			.resolves.toMatchObject({ language: 'fr', values });
+			.resolves.toMatchObject({ language: 'fr', values, showEstimatedEnergy: false });
+		await expect(load(loadEvent({ id: 1, name: 'admin', type: 'admin' }, '1')))
+			.resolves.toMatchObject({ showEstimatedEnergy: true });
 		await expect(load(loadEvent({ id: 2, name: 'member', type: 'member' })))
 			.rejects.toMatchObject({ status: 403 });
 	});
@@ -78,13 +99,18 @@ describe('paramètres d’administration', () => {
 					language: 'fr',
 					member: null,
 					pathname: '/private/administration/settings',
-					values
+					values,
+					showEstimatedEnergy: false
 				}
 			}
 		});
 
 		for (const param of configurationParameters) expect(body).toContain(`name="${param}"`);
 		expect(body).toContain('Enregistrer la configuration');
+		expect(body).toContain('Affichage des informations complémentaires');
+		expect(body).toContain('Afficher l’énergie en kWh consommée');
+		expect(body).not.toContain('Ce choix est enregistré dans ce navigateur.');
+		expect(body).not.toMatch(/name="showEstimatedEnergy"[^>]*checked/);
 		expect(body).not.toContain('Configuration de la communication chaudière');
 		expect(body).toContain('>Tester</button>');
 		expect(body).toContain('aria-describedby="tcRef-help"');
@@ -100,7 +126,8 @@ describe('paramètres d’administration', () => {
 				params: {}, form: null,
 				data: {
 					language: 'fr', member: null, pathname: '/private/administration/settings',
-					values: { ...values, pciPellet: '4.30', rendementChaudiere: '85' }
+					values: { ...values, pciPellet: '4.30', rendementChaudiere: '85' },
+					showEstimatedEnergy: false
 				}
 			}
 		});
@@ -108,22 +135,55 @@ describe('paramètres d’administration', () => {
 		expect(body).toMatch(/name="rendementChaudiere"[^>]*value="85"/);
 	});
 
+	it('coche la préférence graphique enregistrée dans le navigateur', () => {
+		const { body } = render(SettingsPage, {
+			props: {
+				params: {}, form: null,
+				data: {
+					language: 'fr', member: null, pathname: '/private/administration/settings',
+					values, showEstimatedEnergy: true
+				}
+			}
+		});
+		expect(body).toMatch(/name="showEstimatedEnergy"[^>]*checked/);
+	});
+
+	it.each([
+		['fr', 'Affichage des informations complémentaires', 'Afficher l’énergie en kWh consommée'],
+		['en', 'Additional information display', 'Show energy consumed in kWh'],
+		['es', 'Visualización de información adicional', 'Mostrar la energía consumida en kWh'],
+		['de', 'Anzeige zusätzlicher Informationen', 'Verbrauchte Energie in kWh anzeigen']
+	] as const)('traduit les préférences graphiques en %s', (language, heading, label) => {
+		const { body } = render(SettingsPage, {
+			props: {
+				params: {}, form: null,
+				data: { language, member: null, pathname: '/private/administration/settings', values, showEstimatedEnergy: false }
+			}
+		});
+		expect(body).toContain(heading);
+		expect(body).toContain(label);
+	});
+
 	it('valide puis enregistre les paramètres sous le verrou partagé', async () => {
 		vi.mocked(saveConfiguration).mockResolvedValue();
 
-		await expect(actions.default(event({ id: 1, name: 'admin', type: 'admin' })))
-			.resolves.toMatchObject({ success: true, values });
+		const setCookie = vi.fn();
+		await expect(actions.default(event({ id: 1, name: 'admin', type: 'admin' }, formData({ showEstimatedEnergy: '1' }), undefined, setCookie)))
+			.resolves.toMatchObject({ success: true, values, showEstimatedEnergy: true });
 		expect(saveConfiguration).toHaveBeenCalledWith(connection, expect.objectContaining(values));
+		expect(setCookie).toHaveBeenCalledWith('oko_history_estimated_energy', '1', expect.objectContaining({
+			path: '/', httpOnly: true, sameSite: 'lax'
+		}));
 	});
 
 	it.each(['fr', 'en'] as const)('regroupe les champs avec des aides repliées en %s', (language) => {
 		const { body } = render(SettingsPage, {
 			props: {
 				params: {}, form: null,
-				data: { language, member: null, pathname: '/private/administration/settings', values }
+				data: { language, member: null, pathname: '/private/administration/settings', values, showEstimatedEnergy: false }
 			}
 		});
-		const sections = [...body.matchAll(/<fieldset[^>]*>([\s\S]*?)<\/fieldset>/g)].map((match) => match[1]);
+		const sections = [...body.matchAll(/<fieldset class="configuration-section"[^>]*>([\s\S]*?)<\/fieldset>/g)].map((match) => match[1]);
 		expect(sections).toHaveLength(2);
 		for (const param of ['chaudiere', 'tcRef', 'surfaceMaison', 'timezone']) {
 			expect(sections[0]).toContain(`name="${param}"`);
@@ -155,7 +215,8 @@ describe('paramètres d’administration', () => {
 					language: 'fr',
 					member: null,
 					pathname: '/private/administration/settings',
-					values: { ...values, timezone }
+					values: { ...values, timezone },
+					showEstimatedEnergy: false
 				}
 			}
 		});
@@ -170,7 +231,7 @@ describe('paramètres d’administration', () => {
 		const { body } = render(SettingsPage, {
 			props: {
 				params: {}, form: null,
-				data: { language: 'fr', member: null, pathname: '/private/administration/settings', values: { ...values, hasSilo, siloSize: '6200' } }
+				data: { language: 'fr', member: null, pathname: '/private/administration/settings', values: { ...values, hasSilo, siloSize: '6200' }, showEstimatedEnergy: false }
 			}
 		});
 		expect(body).toContain('Mode de chargement des pellets :');

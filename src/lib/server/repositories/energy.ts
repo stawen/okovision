@@ -1,14 +1,15 @@
-import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import type { Pool, RowDataPacket } from 'mysql2/promise';
 import { calculateEnergySummaries, type EnergyParameters, type EnergySummary } from '../../indicators/energy.ts';
 
 type Database = Pick<Pool, 'execute'>;
 
-interface StateRow extends RowDataPacket {
-	dirty: number;
+interface CountRow extends RowDataPacket {
+	count: number;
 }
 
-interface TableRow extends RowDataPacket {
-	count: number;
+interface SchemaRow extends CountRow {
+	legacy: number;
+	migrations: number;
 }
 
 interface SummaryRow extends RowDataPacket {
@@ -38,21 +39,32 @@ function numberOrNull(value: number | string | null): number | null {
 
 export function createEnergyRepository(db: Database) {
 	async function status(): Promise<'unavailable' | 'dirty' | 'ready'> {
-		const [tables] = await db.execute<TableRow[]>(
-			"SELECT COUNT(*) AS count FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'oko_energy_state'"
+		const [tables] = await db.execute<SchemaRow[]>(
+			`SELECT COUNT(*) AS count,
+			 (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'oko_energy_state') AS legacy,
+			 (SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'knex_migrations') AS migrations
+			 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'oko_resume_day' AND COLUMN_NAME = 'cumul_partiel'`
 		);
-		if (Number(tables[0]?.count) === 0) return 'unavailable';
-		if (Number(tables[0]?.count) !== 1) throw new Error('Invalid energy state table');
-		const [rows] = await db.execute<StateRow[]>('SELECT dirty FROM oko_energy_state WHERE id = 1');
-		if (rows.length !== 1 || ![0, 1].includes(Number(rows[0].dirty))) throw new Error('Invalid energy state');
-		return Number(rows[0].dirty) === 0 ? 'ready' : 'dirty';
+		const schema = tables[0];
+		if (!schema || ![0, 1].includes(Number(schema.count)) || ![0, 1].includes(Number(schema.legacy))
+			|| ![0, 1].includes(Number(schema.migrations))) {
+			throw new Error('Invalid energy summary schema');
+		}
+		if (Number(schema.count) === 0 || Number(schema.legacy) === 1 || Number(schema.migrations) === 0) return 'unavailable';
+		const [applied] = await db.execute<CountRow[]>(
+			'SELECT COUNT(*) AS count FROM knex_migrations WHERE name = ?', ['20261118160000_remove_energy_state.mjs']
+		);
+		const migrationCount = Number(applied[0]?.count);
+		if (![0, 1].includes(migrationCount)) throw new Error('Invalid energy migration state');
+		if (migrationCount === 0) return 'unavailable';
+		const [rows] = await db.execute<CountRow[]>('SELECT COUNT(*) AS count FROM oko_resume_day WHERE cumul_partiel IS NULL');
+		const pending = Number(rows[0]?.count);
+		if (!Number.isSafeInteger(pending) || pending < 0) throw new Error('Invalid energy summary state');
+		return pending === 0 ? 'ready' : 'dirty';
 	}
 
-	async function mark(dirty: boolean): Promise<void> {
-		const [result] = await db.execute<ResultSetHeader>(
-			'UPDATE oko_energy_state SET dirty = ? WHERE id = 1', [dirty ? 1 : 0]
-		);
-		if (result.affectedRows !== 1) throw new Error('Missing energy state');
+	async function invalidate(): Promise<void> {
+		await db.execute('UPDATE oko_resume_day SET cumul_partiel = NULL');
 	}
 
 	async function calculate(): Promise<{ summaries: EnergySummary[]; parameters: EnergyParameters | null }> {
@@ -87,7 +99,7 @@ export function createEnergyRepository(db: Database) {
 	}
 
 	async function rebuild(signal: AbortSignal): Promise<{ summaries: EnergySummary[]; parameters: EnergyParameters | null }> {
-		await mark(true);
+		await invalidate();
 		const result = await calculate();
 		const { summaries } = result;
 		for (const row of summaries) {
@@ -100,13 +112,11 @@ export function createEnergyRepository(db: Database) {
 			);
 		}
 		signal.throwIfAborted();
-		await mark(false);
 		return result;
 	}
 
 	return {
 		status,
-		calculate,
 		rebuild,
 		async mutate<T>(
 			signal: AbortSignal,
@@ -115,15 +125,15 @@ export function createEnergyRepository(db: Database) {
 		): Promise<T> {
 			const previous = await status();
 			if (previous === 'unavailable') return mutation();
-			await mark(true);
+			await invalidate();
 			let result: T;
 			try {
 				result = await mutation();
 			} catch (cause) {
-				if (previous === 'ready' && unchangedError(cause)) await mark(false);
+				if (previous === 'ready' && unchangedError(cause)) await rebuild(signal);
 				throw cause;
 			}
-			if (previous === 'ready') await rebuild(signal);
+			await rebuild(signal);
 			return result;
 		}
 	};

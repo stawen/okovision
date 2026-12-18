@@ -3,6 +3,7 @@ import { getJobManager } from './jobs.ts';
 import { readInstallationConfig } from './config.ts';
 import { logger } from './logger.ts';
 import { loadServerEnvironment } from './environment.ts';
+import { recoverEnergy } from './collection.ts';
 
 const log = logger.child({ component: 'scheduler' });
 const globalScheduler = globalThis as typeof globalThis & { __okovisionScheduler?: Promise<void> };
@@ -13,6 +14,11 @@ export function initializeJobs(schedule: boolean): Promise<void> {
 		loadServerEnvironment();
 		const config = schedule ? await readInstallationConfig() : undefined;
 		const manager = await getJobManager(schedule);
+		try {
+			await recoverEnergy(new AbortController().signal);
+		} catch (error) {
+			log.error('dailySummariesFailed', error, { operation: 'energyRecovery' });
+		}
 		let task: ReturnType<typeof cron.schedule> | undefined;
 		if (schedule) {
 			try {

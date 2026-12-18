@@ -106,6 +106,16 @@
 				</details>
 			</fieldset>
 		{/each}
+		<fieldset class="display-settings">
+			<legend>{text.chartDisplay}</legend>
+			<div class="field preference-field">
+				<label for="showEstimatedEnergy">
+					<input id="showEstimatedEnergy" name="showEstimatedEnergy" type="checkbox" value="1"
+						checked={form?.showEstimatedEnergy ?? data.showEstimatedEnergy} />
+					{ text.showEstimatedEnergy }
+				</label>
+			</div>
+		</fieldset>
 		<button class="wide" type="submit">{text.saveConfig}</button>
 	</form>
 </main>
@@ -115,7 +125,10 @@
 	.settings-page h1 { margin-bottom: 1rem; }
 	.settings-page > p { margin-block: 1rem; }
 	form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding: 1.25rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+	.display-settings { grid-column: 1 / -1; display: grid; gap: .75rem; min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: 6px; }
 	label { display: grid; gap: 0.35rem; font-size: 0.9rem; }
+	.preference-field label { display: flex; align-items: center; gap: .55rem; }
+	.preference-field input { width: auto; margin: 0; accent-color: var(--primary-dark); }
 	.field { display: grid; align-content: start; gap: 0.35rem; min-width: 0; }
 	.boiler-address { display: flex; gap: 0.5rem; }
 	.boiler-address input { flex: 1; }

@@ -1,6 +1,7 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 import History from '../../src/routes/history/+page.svelte';
+import HistoryChart from '../../src/lib/components/HistoryChart.svelte';
 
 const emptyData = {
 	language: 'fr' as const,
@@ -14,6 +15,7 @@ const emptyData = {
 	monthly: null,
 	seasonal: null,
 	energyStatus: 'unavailable' as const,
+	showEstimatedEnergy: false,
 	today: '2026-11-12',
 	stock: { status: 'unavailable' as const },
 	databaseError: false
@@ -31,6 +33,23 @@ describe('historique', () => {
 		expect(body).not.toContain('role="progressbar"');
 		expect(body).not.toContain('0,00');
 		expect(body).not.toMatch(/(?:href|src)="[^"]*(?:archive\/|\.php)/);
+	});
+
+	it.each(['monthly', 'season'] as const)('masque la série énergétique par défaut dans le graphique %s et permet de l’afficher', (kind) => {
+		const props = {
+			kind,
+			language: 'fr' as const,
+			showEstimatedEnergy: false,
+			today: '2026-11-12',
+			hasData: false,
+			monthlyData: null,
+			seasonalData: null
+		};
+		const hidden = render(HistoryChart, { props });
+		expect(hidden.body).not.toContain('Énergie estimée');
+
+		const visible = render(HistoryChart, { props: { ...props, showEstimatedEnergy: true } });
+		expect(visible.body).toContain('Énergie estimée');
 	});
 
 	it.each([
@@ -78,6 +97,7 @@ describe('historique', () => {
 				data: {
 					...emptyData,
 					energyStatus: 'ready',
+					showEstimatedEnergy: true,
 					seasons: [season],
 					selectedSeasonId: 2,
 					stock: { status: 'available', remains: 1800, percent: 45 },
@@ -108,6 +128,39 @@ describe('historique', () => {
 		expect(body).toContain('name="month"');
 		expect(body).toContain('name="season"');
 		expect(body).not.toContain('Aucune donnée à représenter pour cette période.');
+	});
+
+	it('masque l’énergie dans les synthèses et le récapitulatif lorsque la préférence est désactivée', () => {
+		const indicators = {
+			sampleCount: 1, conso: null, energy: 54.81, energyPartial: true, ecs: null,
+			max: null, mean: null, min: null, dju: null, cycles: null
+		};
+		const season = { id: 2, name: '2025-2026', startDate: '2025-09-01', endDate: '2026-08-31' };
+		const { body } = render(History, {
+			props: {
+				params: {}, form: null,
+				data: {
+					...emptyData,
+					energyStatus: 'ready',
+					monthly: {
+						indicators,
+						chart: { max: [], min: [], consumption: [], energy: [54.81], dju: [], cycles: [] }
+					},
+					seasonal: {
+						season,
+						indicators,
+						months: [{
+							year: 2026, month: 1, sampleCount: 1, max: null, min: null,
+							consumption: null, energy: 54.81, energyPartial: true, ecs: null,
+							dju: null, cycles: null, efficiency: null
+						}]
+					}
+				}
+			}
+		});
+		expect(body).not.toContain('Énergie estimée');
+		expect(body).not.toContain('kWh');
+		expect(body).not.toContain('54,81');
 	});
 
 	it.each([
@@ -200,8 +253,8 @@ describe('historique', () => {
 			}
 		});
 		const table = body.match(/<tbody\b[^>]*>[\s\S]*?<\/tbody>/)?.[0] ?? '';
-		expect(table.match(/aria-hidden="true">-<\/span>/g)).toHaveLength(10);
-		expect(table.match(new RegExp(`class="visually-hidden">${unavailable}</span>`, 'g'))).toHaveLength(10);
+		expect(table.match(/aria-hidden="true">-<\/span>/g)).toHaveLength(8);
+		expect(table.match(new RegExp(`class="visually-hidden">${unavailable}</span>`, 'g'))).toHaveLength(8);
 		expect(table).toContain(zero);
 		expect(table).toMatch(/<td[^>]*>(?:<!--.*?-->)*0(?:<!--.*?-->)*<\/td>/);
 	});

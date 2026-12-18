@@ -22,11 +22,9 @@ describe('détection du premier lancement', () => {
 		expect(sql).not.toMatch(/INSERT\s+INTO\s+`?oko_saisons`?/i);
 	});
 
-	it('initialise l’état énergétique avant de recréer les synthèses', async () => {
+	it('ne crée plus de table d’état énergétique', async () => {
 		const sql = await readFile('setup/install.sql', 'utf8');
-		expect(sql).toMatch(/CREATE TABLE IF NOT EXISTS `oko_energy_state`[\s\S]*?ENGINE=InnoDB/i);
-		expect(sql).toMatch(/INSERT INTO `oko_energy_state` \(`id`, `dirty`\) VALUES \(1, 1\)\s+ON DUPLICATE KEY UPDATE `dirty` = 1/i);
-		expect(sql.indexOf('INSERT INTO `oko_energy_state`')).toBeLessThan(sql.indexOf('DROP TABLE IF EXISTS `oko_resume_day`'));
+		expect(sql).not.toContain('oko_energy_state');
 	});
 
 	it.each([

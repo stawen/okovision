@@ -317,15 +317,15 @@ les cumuls portent sur les journées disponibles et sont signalés comme partiel
 après un trou; le prix est celui du lot actif en fin de journée, selon
 l'approximation du fork. Un prix de livraison nul est considéré inconnu. Pour
 le stock initial inconnu, la consommation cumulée est supposée commencer au
-premier lot, comme dans le fork. La reprise après migration doit être lancée
-depuis la page existante de recalcul des synthèses. Les lots `PELLET` et `BAG`
+premier lot, comme dans le fork. La reprise après migration est automatique.
+Les lots `PELLET` et `BAG`
 sont triés par date puis identifiant ; une livraison postérieure à la journée
 ne peut pas déterminer son prix. Aucun coût FIFO exact n'est calculé.
 
 **Avancement :** le calcul métier et ses tests sont présents dans
 [`energy.ts`](../../src/lib/indicators/energy.ts) et
-[`energy.test.ts`](../../tests/unit/energy.test.ts). La migration, la simulation,
-la reprise et l'affichage sont raccordés. Les paramètres sont enregistrés dans
+[`energy.test.ts`](../../tests/unit/energy.test.ts). La migration, la reprise
+automatique et l'affichage sont raccordés. Les paramètres sont enregistrés dans
 `oko_configuration`, avec les valeurs initiales 4,90 kWh/kg et 89,50 % à vérifier
 selon l'installation. Un état durable masque les résultats après interruption,
 mais MyISAM ne permet pas de revenir en arrière transactionnellement. La
@@ -383,10 +383,8 @@ en parallèle.
   et `prix_kwh` dans `oko_resume_day`, avec les types et précisions vérifiés.
   Vérifier la compatibilité des colonnes déjà présentes, notamment sur une base
   issue du fork; ne pas écraser leurs données ni ignorer un type incompatible.
-- Séparer le changement de schéma du remplissage historique. Prévoir une
-  simulation sans écriture indiquant période, lignes concernées, paramètres,
-  données insuffisantes et anomalies, puis une reprise explicite, ordonnée,
-  relançable et vérifiable. Documenter les droits nécessaires, les limites
+- Séparer le changement de schéma du remplissage historique. La reprise est
+  automatique, ordonnée et relançable après interruption. Documenter les droits nécessaires, les limites
   transactionnelles du DDL et la procédure de sauvegarde/restauration.
 - Tester installation vierge et schémas legacy sur bases jetables, y compris
   colonnes existantes, interruption et relance. Avant tout essai sur données
@@ -405,7 +403,7 @@ sur une installation en service.
 > Poursuis l'étape 5 du plan, indépendamment des autres volets, en respectant
 > les choix validés ci-dessus. Implémente les paramètres, calculs, propagation
 > et migration Knex non destructive, avec tests ciblés et protection contre les
-> interruptions sur MyISAM. Prévois une simulation et un rapport de reprise;
+> interruptions sur MyISAM. Prévois une reprise automatique;
 > n'exécute aucun DDL ni recalcul sur une base réelle.
 
 ### Étape 6 — Présenter les indicateurs d'énergie dans l'interface

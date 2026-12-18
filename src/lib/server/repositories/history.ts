@@ -142,7 +142,7 @@ function indicators(row: TotalRow, start: string, end: string, today?: string): 
 export function createHistoryRepository(db: Pick<Pool, 'execute'>) {
 	function energyColumn(enabled: boolean): string {
 		return enabled
-			? 'CASE WHEN (SELECT dirty FROM oko_energy_state WHERE id = 1) = 0 THEN summary.conso_kwh ELSE NULL END'
+			? 'CASE WHEN NOT EXISTS (SELECT 1 FROM oko_resume_day AS pending WHERE pending.cumul_partiel IS NULL) THEN summary.conso_kwh ELSE NULL END'
 			: 'NULL';
 	}
 

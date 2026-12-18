@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 	getStockStatus: vi.fn(),
 	energyStatus: vi.fn(),
 	readHistoryConfig: vi.fn(),
+	recoverEnergy: vi.fn(),
 	logError: vi.fn()
 }));
 vi.mock('../../src/lib/server/data-access', () => ({
@@ -25,6 +26,7 @@ vi.mock('../../src/lib/server/data-access', () => ({
 vi.mock('../../src/lib/server/config', () => ({
 	readHistoryConfig: mocks.readHistoryConfig
 }));
+vi.mock('../../src/lib/server/collection', () => ({ recoverEnergy: mocks.recoverEnergy }));
 vi.mock('../../src/lib/server/logger', () => ({ logger: { child: () => ({ error: mocks.logError }) } }));
 
 import { actions, load } from '../../src/routes/history/+page.server';
@@ -34,22 +36,37 @@ const selectHistory = actions.default;
 if (!selectHistory) throw new Error('Missing history action');
 type ActionEvent = Parameters<typeof selectHistory>[0];
 
-function event(query = ''): LoadEvent {
+function cookies(value?: string) {
 	return {
-		url: new URL(`http://localhost/history${query}`),
-		locals: { language: 'fr', member: null }
-	} as LoadEvent;
+		get: () => value,
+		getAll: () => [],
+		set: vi.fn(),
+		delete: vi.fn(),
+		serialize: vi.fn(),
+		parse: vi.fn()
+	};
 }
 
-function selection(values: Record<string, string | undefined>): ActionEvent {
+function event(query = '', cookieValue?: string): LoadEvent {
+	const partialEvent: Pick<LoadEvent, 'url' | 'cookies' | 'locals'> = {
+		url: new URL(`http://localhost/history${query}`),
+		cookies: cookies(cookieValue),
+		locals: { language: 'fr', member: null }
+	};
+	return partialEvent as LoadEvent;
+}
+
+function selection(values: Record<string, string | undefined>, cookieValue?: string): ActionEvent {
 	const form = new FormData();
 	for (const [name, value] of Object.entries(values)) {
 		if (value !== undefined) form.set(name, value);
 	}
-	return {
+	const partialEvent: Pick<ActionEvent, 'request' | 'cookies' | 'locals'> = {
 		request: new Request('http://localhost/history', { method: 'POST', body: form }),
+		cookies: cookies(cookieValue),
 		locals: { language: 'fr', member: null }
-	} as ActionEvent;
+	};
+	return partialEvent as ActionEvent;
 }
 
 const seasons = [
@@ -74,10 +91,35 @@ describe('chargement de l’historique', () => {
 
 	it('utilise les filtres demandés et conserve les deux périodes', async () => {
 		const result = await selectHistory(selection({ month: '2', year: '2025', season: '2' }));
-		expect(result).toMatchObject({ month: 2, year: 2025, selectedSeasonId: 2, databaseError: false });
+		expect(result).toMatchObject({
+			month: 2, year: 2025, selectedSeasonId: 2, databaseError: false, showEstimatedEnergy: false
+		});
 		expect(mocks.getMonthlyHistory).toHaveBeenCalledWith(2, 2025, false, expect.any(String));
 		expect(mocks.getSeasonHistory).toHaveBeenCalledWith(seasons[1], 150, false, expect.any(String));
 		expect(mocks.getStockStatus).toHaveBeenCalledWith(true, 4000);
+	});
+
+	it('transmet la préférence du cookie et la désactive par défaut', async () => {
+		await expect(load(event('', '1'))).resolves.toMatchObject({ showEstimatedEnergy: true });
+		await expect(load(event('', '0'))).resolves.toMatchObject({ showEstimatedEnergy: false });
+		await expect(load(event())).resolves.toMatchObject({ showEstimatedEnergy: false });
+	});
+
+	it('reprend automatiquement un calcul interrompu avant de lire l’énergie', async () => {
+		mocks.energyStatus.mockResolvedValueOnce('dirty').mockResolvedValueOnce('ready');
+		const result = await load(event());
+		expect(mocks.recoverEnergy).toHaveBeenCalledOnce();
+		expect(result).toMatchObject({ energyStatus: 'ready' });
+		expect(mocks.getMonthlyHistory).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), true, expect.any(String));
+	});
+
+	it('masque l’énergie et journalise une reprise échouée', async () => {
+		mocks.energyStatus.mockResolvedValue('dirty');
+		mocks.recoverEnergy.mockRejectedValue(new Error('database busy'));
+		const result = await load(event());
+		expect(result).toMatchObject({ energyStatus: 'dirty' });
+		expect(mocks.getMonthlyHistory).toHaveBeenCalledWith(expect.any(Number), expect.any(Number), false, expect.any(String));
+		expect(mocks.logError).toHaveBeenCalled();
 	});
 
 	it('utilise la dernière année disponible si l’année courante est absente', async () => {

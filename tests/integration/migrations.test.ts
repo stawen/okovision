@@ -10,6 +10,7 @@ import createKnex from 'knex';
 import knexConfig from '../../knexfile.js';
 import { up as addEnergyConfiguration } from '../../migrations/20261118150000_add_energy_configuration.mjs';
 import { up as addDailyEnergy } from '../../migrations/20261118153000_add_daily_energy.mjs';
+import { up as removeEnergyState } from '../../migrations/20261118160000_remove_energy_state.mjs';
 import { configurationParameters } from '../../src/lib/configuration.ts';
 import { databaseOptions } from '../../src/lib/server/database.ts';
 import { getSetupStatus, completeSetup } from '../../src/lib/server/setup.ts';
@@ -114,17 +115,16 @@ export const config = { transaction: false };
 					? { ...sensor, type: 'hotwater[0]' } : sensor)
 			);
 			const [applied] = await connection.query<RowDataPacket[]>('SELECT name FROM knex_migrations');
-			assert.equal(applied.length, 5);
+			assert.equal(applied.length, 6);
 			assert.ok(applied.some((row) => /create_oko_configuration\.mjs$/.test(row.name)));
 			assert.ok(applied.some((row) => /remove_obsolete_setup_settings\.mjs$/.test(row.name)));
 			assert.ok(applied.some((row) => /complete_legacy_hotwater_sensor_type\.mjs$/.test(row.name)));
 			assert.ok(applied.some((row) => /add_daily_energy\.mjs$/.test(row.name)));
-			const [energyTable] = await connection.query<RowDataPacket[]>(
-				"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'oko_energy_state'"
-			);
-			assert.equal(String(energyTable[0]?.ENGINE).toLowerCase(), 'innodb');
-			const [energyState] = await connection.query<RowDataPacket[]>('SELECT id, dirty FROM oko_energy_state');
-			assert.deepEqual(energyState.map((row) => [row.id, row.dirty]), [[1, 1]]);
+			assert.ok(applied.some((row) => /remove_energy_state\.mjs$/.test(row.name)));
+			assert.equal((await connection.query<RowDataPacket[]>("SHOW TABLES LIKE 'oko_energy_state'"))[0].length, 0);
+			assert.equal(Number((await connection.query<RowDataPacket[]>(
+				'SELECT COUNT(*) AS count FROM oko_resume_day WHERE cumul_partiel IS NOT NULL'
+			))[0][0].count), 0);
 			const [parameters] = await connection.query<RowDataPacket[]>('SELECT param FROM oko_configuration');
 			assert.deepEqual(parameters.map((row) => row.param).sort(), [...configurationParameters].sort());
 		});
@@ -161,6 +161,17 @@ export const config = { transaction: false };
 				assert.equal(Number(rows[0].conso_kwh), 12.34);
 				const [state] = await connection.query<RowDataPacket[]>('SELECT dirty FROM oko_energy_state WHERE id = 1');
 				assert.equal(Number(state[0].dirty), 1);
+				const cleanup = createKnex(knexConfig);
+				try {
+					await removeEnergyState(cleanup);
+					await removeEnergyState(cleanup);
+				} finally {
+					await cleanup.destroy();
+				}
+				assert.equal((await connection.query<RowDataPacket[]>("SHOW TABLES LIKE 'oko_energy_state'"))[0].length, 0);
+				assert.equal(Number((await connection.query<RowDataPacket[]>(
+					'SELECT COUNT(*) AS count FROM oko_resume_day WHERE cumul_partiel IS NOT NULL'
+				))[0][0].count), 0);
 				assert.deepEqual((await businessTotals())[0], before);
 			});
 			await t.test('refuse une colonne énergétique existante incompatible', async () => {

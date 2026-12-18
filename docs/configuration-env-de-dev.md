@@ -162,24 +162,22 @@ exécution explicite par l'opérateur; elles ne sont pas exécutées au build.
 
 ### Reprise des indicateurs énergétiques
 
-Le SQL d'installation crée la table InnoDB `oko_energy_state` et initialise son
-état à recalculer avant de recréer les tables historiques. Sur une base existante,
-la migration ajoute les colonnes nullables aux synthèses et crée cette table si
-elle est absente, ou vérifie sa compatibilité si elle existe. Elle ne remplit
-pas les synthèses ; son retour arrière
-automatique est refusé pour préserver d'éventuelles colonnes préexistantes.
+La migration historique ajoute les colonnes nullables aux synthèses ; la migration
+suivante invalide leurs calculs et supprime la table `oko_energy_state`, si elle
+existe. Elle ne modifie ni les relevés ni les consommations d'origine. Le retour
+arrière automatique est refusé. L'installation vierge ne conserve pas cette table.
 Après sauvegarde vérifiée et essais sur copie isolée, arrêter les autres
 écrivains, notamment PHP, avant toute migration ou reprise. Le verrou Node ne
 protège pas des écritures externes. Le DDL MyISAM peut rester partiellement
 appliqué en cas d'échec ; inspecter le schéma avant relance ou restauration.
 
-Sur la page des synthèses, lancer d'abord la simulation puis confirmer la
-reprise. Elle recalcule toutes les synthèses existantes avec les paramètres
-actuels, sans utiliser ni importer les relevés détaillés. Une interruption
-laisse l'état sale et masque l'énergie dans l'historique jusqu'à une reprise
-réussie. Les changements ultérieurs de synthèses, livraisons ou paramètres
-recalculent l'ensemble lorsque l'état était valide ; un état déjà sale exige
-une reprise explicite. Le recalcul individuel de nombreuses journées peut donc
+Au démarrage de l'application configurée, le recalcul reprend automatiquement
+toutes les synthèses invalidées avec les paramètres actuels, sans importer de
+relevés. Il se répète après modification des synthèses, livraisons ou paramètres.
+Une interruption laisse `cumul_partiel` à NULL sur au moins une synthèse et
+masque l'énergie dans l'historique ; une nouvelle tentative intervient à
+l'ouverture de l'historique, au prochain changement ou au redémarrage. Les
+erreurs sont journalisées. Le recalcul individuel de nombreuses journées peut
 être long. Ces mécanismes restent à valider sur une base jetable avant usage.
 
 ### Post-installation et `oko_configuration`
@@ -191,8 +189,8 @@ Le serveur inspecte le schéma au lancement et lors des requêtes applicatives :
 - `oko_capteur` absente et d'autres tables présentes : avertissement de base
   partielle. Pour réinstaller, cocher la confirmation destructive et saisir
   `INSTALLER`. Les tables historiques visées par le SQL sont supprimées et
-  recréées ; `oko_energy_state` est conservée si elle existe et marquée à
-  recalculer. Les autres tables ne sont pas supprimées. Sauvegarder impérativement avant.
+  recréées. Les autres tables ne sont pas supprimées, sauf `oko_energy_state`
+  si sa migration de suppression est en attente. Sauvegarder impérativement avant.
 - `oko_capteur` présente, mais `oko_configuration` absente, `surfaceMaison`
   absente, vide ou non positive : formulaire de configuration sans réinstallation
   des tables historiques ni remplacement des comptes existants.

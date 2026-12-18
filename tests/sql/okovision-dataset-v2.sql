@@ -8716,13 +8716,6 @@ CREATE TABLE `oko_resume_day` (
   `cumul_partiel` tinyint DEFAULT NULL
 ) ENGINE=MyISAM DEFAULT CHARSET=utf8;
 
-DROP TABLE IF EXISTS `oko_energy_state`;
-CREATE TABLE `oko_energy_state` (
-  `id` tinyint UNSIGNED NOT NULL PRIMARY KEY,
-  `dirty` tinyint UNSIGNED NOT NULL
-) ENGINE=InnoDB;
-INSERT INTO `oko_energy_state` (`id`, `dirty`) VALUES (1, 1);
-
 --
 -- Contenu de la table `oko_resume_day`
 --

@@ -6,7 +6,8 @@ const mocks = vi.hoisted(() => ({
 	stop: vi.fn(),
 	stopTask: vi.fn(),
 	getManager: vi.fn(),
-	config: vi.fn()
+	config: vi.fn(),
+	recoverEnergy: vi.fn()
 }));
 vi.mock('node-cron', () => ({ default: { schedule: mocks.schedule } }));
 vi.mock('../../src/lib/server/jobs', () => ({
@@ -15,6 +16,7 @@ vi.mock('../../src/lib/server/jobs', () => ({
 vi.mock('../../src/lib/server/config', () => ({
 	readInstallationConfig: mocks.config
 }));
+vi.mock('../../src/lib/server/collection', () => ({ recoverEnergy: mocks.recoverEnergy }));
 
 import { initializeJobs } from '../../src/lib/server/scheduler';
 
@@ -31,6 +33,7 @@ describe('ordonnanceur intégré', () => {
 		try {
 			await initializeJobs(true);
 			await initializeJobs(true);
+			expect(mocks.recoverEnergy).toHaveBeenCalledOnce();
 			expect(mocks.schedule).toHaveBeenCalledOnce();
 			expect(mocks.schedule).toHaveBeenCalledWith(
 				'2 */2 * * *', expect.any(Function), { timezone: 'Europe/Paris', noOverlap: true }
@@ -57,8 +60,10 @@ describe('ordonnanceur intégré', () => {
 		mocks.getManager.mockClear();
 		mocks.schedule.mockClear();
 		mocks.enqueue.mockClear();
+		mocks.recoverEnergy.mockClear();
 		try {
 			await initializeJobs(false);
+			expect(mocks.recoverEnergy).toHaveBeenCalledOnce();
 			expect(mocks.getManager).toHaveBeenCalledExactlyOnceWith(false);
 			expect(mocks.schedule).not.toHaveBeenCalled();
 			expect(mocks.enqueue).not.toHaveBeenCalled();

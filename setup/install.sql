@@ -3,14 +3,6 @@
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
 /*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
 
-CREATE TABLE IF NOT EXISTS `oko_energy_state` (
-  `id` tinyint unsigned NOT NULL,
-  `dirty` tinyint unsigned NOT NULL,
-  PRIMARY KEY (`id`)
-) ENGINE=InnoDB;
-INSERT INTO `oko_energy_state` (`id`, `dirty`) VALUES (1, 1)
-  ON DUPLICATE KEY UPDATE `dirty` = 1;
-
 -- Export de la structure de table okovision. oko_saisons
 DROP TABLE IF EXISTS `oko_saisons`;
 CREATE TABLE IF NOT EXISTS `oko_saisons` (
