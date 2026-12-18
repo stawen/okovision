@@ -4,15 +4,27 @@ import { InvalidLanguageError } from './language.ts';
 type LogContext = Readonly<{ component: string }>;
 type LogFields = Readonly<Record<string, unknown>>;
 
-function serializeCause(cause: unknown) {
-	if (cause instanceof Error) {
-		return {
-			type: cause.name,
-			message: cause.message,
-			...(cause.stack ? { stack: cause.stack } : {})
-		};
+function serializeCause(cause: unknown): Record<string, string> {
+	if (!(cause instanceof Error)) return { errorType: typeof cause };
+
+	const result: Record<string, string> = {
+		errorType: cause.name,
+		errorMessage: cause.message,
+		...(cause.stack ? { errorStack: cause.stack } : {})
+	};
+	const seen = new Set<Error>();
+	let current: unknown = cause;
+	for (let depth = 0; current instanceof Error && depth < 5 && !seen.has(current); depth++) {
+		seen.add(current);
+		const prefix = depth === 0 ? 'error' : `cause${depth}`;
+		if (depth > 0) result[`${prefix}Type`] = current.name;
+		if ('code' in current && typeof current.code === 'string'
+			&& /^[a-zA-Z0-9_-]{1,64}$/.test(current.code)) {
+			result[`${prefix}Code`] = current.code;
+		}
+		current = current.cause;
 	}
-	return { message: String(cause) };
+	return result;
 }
 
 function write(
@@ -35,7 +47,7 @@ function write(
 			component: context.component,
 			event,
 			message: error.message,
-			...(level === 'error' ? { err: serializeCause(cause) } : {})
+			...(level === 'error' ? serializeCause(cause) : {})
 		}));
 		return;
 	}
@@ -46,7 +58,7 @@ function write(
 		component: context.component,
 		event,
 		message,
-		...(level === 'error' ? { err: serializeCause(cause) } : {})
+		...(level === 'error' ? serializeCause(cause) : {})
 	};
 	console[level](JSON.stringify(entry));
 }

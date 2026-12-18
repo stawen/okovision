@@ -173,6 +173,17 @@ Pour consulter les journaux :
 docker compose logs -f okovision
 ```
 
+Les événements applicatifs sont des lignes JSON : filtrez sur `event`,
+`component` et `timestamp`. Les erreurs fournissent `errorType`,
+`errorMessage` et, lorsqu'elles sont disponibles, `errorStack` et `errorCode`.
+Les causes imbriquées exposent leur type et leur code (`cause1Type`,
+`cause1Code`, etc.), sans leur message. Pour une tâche en échec, `jobId`,
+`trigger` et, si disponibles, `day`, `completed`, `total` et `dirty` facilitent
+le diagnostic. Les dates sont en UTC. Les messages et traces peuvent contenir
+des informations internes : protégez les journaux et vérifiez-les avant partage.
+Si un outil transforme ou répète leur contenu, consultez aussi la sortie brute
+du conteneur ; l'application ne maîtrise pas le formatage de cet outil.
+
 ## Mise à jour
 
 Après sauvegarde vérifiée et essais sur une copie isolée, remplacez le tag de

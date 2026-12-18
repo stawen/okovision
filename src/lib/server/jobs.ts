@@ -169,7 +169,18 @@ export class JobManager {
 				this.update({ ...current, status: 'completed', result, updatedAt: new Date().toISOString() });
 				log.info('jobCompleted', { jobId: job.id, kind: job.kind });
 			} catch (error) {
-				log.error('collectionFailed', error, { jobId: job.id, kind: job.kind });
+				log.error('collectionFailed', error, {
+					jobId: job.id,
+					kind: job.kind,
+					trigger: job.kind === 'collection' && !job.manual ? 'scheduled' : 'manual',
+					...(job.filename ? { filename: job.filename } : {}),
+					...(current.progress ? {
+						day: current.progress.day,
+						completed: current.progress.completed,
+						total: current.progress.total,
+						dirty: current.progress.dirty
+					} : {})
+				});
 				this.update({
 					...current, status: this.controller.signal.aborted ? 'interrupted' : 'failed',
 					updatedAt: new Date().toISOString()

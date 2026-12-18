@@ -74,6 +74,31 @@ describe('gestionnaire mémoire des imports', () => {
 		await manager.stop();
 	});
 
+	it('journalise la progression au moment de l’échec d’une collecte', async () => {
+		const output = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			mocks.collect.mockImplementationOnce(async (_signal: AbortSignal, progress: (completed: number, total: number, day: string, dirty: boolean) => Promise<void>) => {
+				await progress(2, 4, '2026-11-12', true);
+				throw new Error('simulated failure');
+			});
+			const manager = new JobManager();
+			const job = await manager.enqueue('collection', 'scheduler');
+			await vi.waitFor(() => expect(manager.get(job.id)?.status).toBe('failed'));
+			expect(JSON.parse(output.mock.calls[0][0] as string)).toMatchObject({
+				event: 'collectionFailed',
+				jobId: job.id,
+				trigger: 'scheduled',
+				day: '2026-11-12',
+				completed: 2,
+				total: 4,
+				dirty: true
+			});
+			await manager.stop();
+		} finally {
+			output.mockRestore();
+		}
+	});
+
 	it('ne lance pas de collecte planifiée en développement', async () => {
 		mocks.importFile.mockResolvedValueOnce(1);
 		const manager = new JobManager(false);
