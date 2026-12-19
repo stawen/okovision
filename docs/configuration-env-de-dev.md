@@ -130,6 +130,13 @@ séparément [`setup/install.sql`](../setup/install.sql), sans fixture V1.
 Ce SQL crée `oko_saisons` vide; après l'enregistrement de la configuration,
 le setup crée la première saison, dont le début correspond au jour courant dans
 le fuseau configuré.
+La migration du calendrier complète les dates manquantes dans `oko_dateref`,
+du 1er janvier de l'année courante moins trois ans au 31 décembre de l'année
+courante plus vingt-cinq ans. Elle utilise le fuseau de l'installation ; si
+aucun fuseau n'est encore configuré hors setup, elle utilise UTC. Elle conserve
+les dates existantes et ne supprime pas les doublons déjà présents. Son retour
+arrière automatique est refusé. Une réinstallation confirmée conserve cette
+table de calendrier.
 La migration `complete_legacy_hotwater_sensor_type` complète uniquement le type
 vide ou `NULL` du capteur historique `WW1 Pumpe` avec `hotwater[0]`. Les types
 déjà renseignés, les colonnes, les relevés et les synthèses sont conservés.
@@ -189,8 +196,9 @@ Le serveur inspecte le schéma au lancement et lors des requêtes applicatives :
 - `oko_capteur` absente et d'autres tables présentes : avertissement de base
   partielle. Pour réinstaller, cocher la confirmation destructive et saisir
   `INSTALLER`. Les tables historiques visées par le SQL sont supprimées et
-  recréées. Les autres tables ne sont pas supprimées, sauf `oko_energy_state`
-  si sa migration de suppression est en attente. Sauvegarder impérativement avant.
+  recréées, sauf le calendrier `oko_dateref` qui est conservé. Les autres tables
+  ne sont pas supprimées, sauf `oko_energy_state` si sa migration de suppression
+  est en attente. Sauvegarder impérativement avant.
 - `oko_capteur` présente, mais `oko_configuration` absente, `surfaceMaison`
   absente, vide ou non positive : formulaire de configuration sans réinstallation
   des tables historiques ni remplacement des comptes existants.

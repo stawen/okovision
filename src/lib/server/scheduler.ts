@@ -23,7 +23,7 @@ export function initializeJobs(schedule: boolean): Promise<void> {
 		if (schedule) {
 			try {
 				if (!config) throw new Error('Installation configuration is required to schedule collection.');
-				task = cron.schedule('2 */2 * * *', async () => {
+				task = cron.schedule('20 */2 * * *', async () => {
 					try {
 						await manager.enqueue('collection', 'scheduler');
 					} catch (error) {

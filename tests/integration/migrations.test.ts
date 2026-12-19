@@ -115,12 +115,13 @@ export const config = { transaction: false };
 					? { ...sensor, type: 'hotwater[0]' } : sensor)
 			);
 			const [applied] = await connection.query<RowDataPacket[]>('SELECT name FROM knex_migrations');
-			assert.equal(applied.length, 6);
+			assert.equal(applied.length, 7);
 			assert.ok(applied.some((row) => /create_oko_configuration\.mjs$/.test(row.name)));
 			assert.ok(applied.some((row) => /remove_obsolete_setup_settings\.mjs$/.test(row.name)));
 			assert.ok(applied.some((row) => /complete_legacy_hotwater_sensor_type\.mjs$/.test(row.name)));
 			assert.ok(applied.some((row) => /add_daily_energy\.mjs$/.test(row.name)));
 			assert.ok(applied.some((row) => /remove_energy_state\.mjs$/.test(row.name)));
+			assert.ok(applied.some((row) => /fill_date_reference\.mjs$/.test(row.name)));
 			assert.equal((await connection.query<RowDataPacket[]>("SHOW TABLES LIKE 'oko_energy_state'"))[0].length, 0);
 			assert.equal(Number((await connection.query<RowDataPacket[]>(
 				'SELECT COUNT(*) AS count FROM oko_resume_day WHERE cumul_partiel IS NOT NULL'

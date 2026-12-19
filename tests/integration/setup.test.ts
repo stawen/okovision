@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createConnection, type RowDataPacket } from 'mysql2/promise';
+import createKnex from 'knex';
+import knexConfig from '../../knexfile.js';
+import { up as fillDateReference } from '../../migrations/20261219120000_fill_date_reference.mjs';
 import { configurationParameters, type ConfigurationValues } from '../../src/lib/configuration.ts';
 import { databaseOptions } from '../../src/lib/server/database.ts';
 import { completeSetup, getSetupStatus, SetupError } from '../../src/lib/server/setup.ts';
@@ -34,6 +37,17 @@ test('post-installation sur la base Docker vierge dédiée', async (t) => {
 			assert.equal(await getSetupStatus(connection), 'matrix');
 			assert.equal((await connection.query<RowDataPacket[]>("SHOW TABLES LIKE 'oko_energy_state'"))[0].length, 0);
 			const startDate = todayInTimezone(values.timezone);
+			const year = Number(startDate.slice(0, 4));
+			const [calendar] = await connection.query<RowDataPacket[]>(
+				`SELECT COUNT(*) AS count, COUNT(DISTINCT jour) AS uniqueDays,
+				        DATE_FORMAT(MIN(jour), '%Y-%m-%d') AS firstDay,
+				        DATE_FORMAT(MAX(jour), '%Y-%m-%d') AS lastDay FROM oko_dateref`
+			);
+			const expectedDays = (Date.UTC(year + 26, 0, 1) - Date.UTC(year - 3, 0, 1)) / 86400000;
+			assert.equal(calendar[0].count, expectedDays);
+			assert.equal(calendar[0].uniqueDays, expectedDays);
+			assert.equal(calendar[0].firstDay, `${year - 3}-01-01`);
+			assert.equal(calendar[0].lastDay, `${year + 25}-12-31`);
 			const [seasons] = await connection.query<RowDataPacket[]>(
 				"SELECT saison, DATE_FORMAT(date_debut, '%Y-%m-%d') AS startDate FROM oko_saisons"
 			);
@@ -50,9 +64,39 @@ test('post-installation sur la base Docker vierge dédiée', async (t) => {
 			assert.match(admins[0].pass, /^scrypt\$/);
 		});
 
+		await t.test('complète les dates manquantes sans effacer ni dupliquer les dates existantes', async () => {
+			const year = Number(todayInTimezone(values.timezone).slice(0, 4));
+			const missing = `${year}-02-01`;
+			const outside = `${year - 4}-01-01`;
+			await connection.execute('DELETE FROM oko_dateref WHERE jour = ?', [missing]);
+			await connection.execute('INSERT INTO oko_dateref (jour) VALUES (?)', [outside]);
+			const knex = createKnex(knexConfig);
+			try {
+				await fillDateReference(knex);
+				await fillDateReference(knex);
+			} finally {
+				await knex.destroy();
+			}
+			const [rows] = await connection.execute<RowDataPacket[]>(
+				'SELECT COUNT(*) AS count FROM oko_dateref WHERE jour IN (?, ?)', [missing, outside]
+			);
+			assert.equal(rows[0].count, 2);
+			const [calendar] = await connection.query<RowDataPacket[]>(
+				'SELECT COUNT(*) AS count, COUNT(DISTINCT jour) AS uniqueDays FROM oko_dateref'
+			);
+			const expectedDays = (Date.UTC(year + 26, 0, 1) - Date.UTC(year - 3, 0, 1)) / 86400000;
+			assert.equal(calendar[0].count, expectedDays + 1);
+			assert.equal(calendar[0].uniqueDays, expectedDays + 1);
+			await connection.execute('DELETE FROM oko_dateref WHERE jour = ?', [outside]);
+		});
+
 		await t.test('recalcule les synthèses invalidées sans table d’état', async () => {
+			const year = todayInTimezone(values.timezone).slice(0, 4);
+			const firstDay = `${year}-01-01`;
+			const secondDay = `${year}-01-02`;
 			await connection.execute(
-				"INSERT INTO oko_resume_day (jour, conso_kg, nb_cycle) VALUES ('2026-01-01', 2, 1), ('2026-01-02', 3, 2)"
+				'INSERT INTO oko_resume_day (jour, conso_kg, nb_cycle) VALUES (?, 2, 1), (?, 3, 2)',
+				[firstDay, secondDay]
 			);
 			const energy = createEnergyRepository(connection);
 			assert.equal(await energy.status(), 'dirty');
@@ -64,13 +108,13 @@ test('post-installation sur la base Docker vierge dédiée', async (t) => {
 			assert.deepEqual(rows.map((row) => [
 				Number(row.conso_kwh), Number(row.cumul_kg), Number(row.cumul_kwh), Number(row.cumul_partiel)
 			]), [[8.77, 2, 8.77, 0], [13.16, 5, 21.93, 0]]);
-			await connection.execute("INSERT INTO oko_dateref (jour) VALUES ('2026-01-01'), ('2026-01-02')");
 			const history = createHistoryRepository(connection);
-			assert.equal((await history.getMonthlyHistory(1, 2026, true)).indicators.energy, 21.93);
-			await connection.execute("UPDATE oko_resume_day SET cumul_partiel = NULL WHERE jour = '2026-01-02'");
-			assert.equal((await history.getMonthlyHistory(1, 2026, true)).indicators.energy, null);
-			await connection.execute("DELETE FROM oko_dateref WHERE jour IN ('2026-01-01', '2026-01-02')");
-			await connection.execute("DELETE FROM oko_resume_day WHERE jour IN ('2026-01-01', '2026-01-02')");
+			const monthly = await history.getMonthlyHistory(1, Number(year), true);
+			assert.equal(monthly.indicators.energy, 21.93);
+			assert.deepEqual(monthly.chart.consumption.slice(0, 2), [2, 3]);
+			await connection.execute('UPDATE oko_resume_day SET cumul_partiel = NULL WHERE jour = ?', [secondDay]);
+			assert.equal((await history.getMonthlyHistory(1, Number(year), true)).indicators.energy, null);
+			await connection.execute('DELETE FROM oko_resume_day WHERE jour IN (?, ?)', [firstDay, secondDay]);
 		});
 
 		await t.test('protège une base partielle sans confirmation destructive', async () => {
@@ -86,6 +130,13 @@ test('post-installation sur la base Docker vierge dédiée', async (t) => {
 			await completeSetup(values, password, true);
 			assert.equal(await getSetupStatus(connection), 'matrix');
 			assert.equal((await connection.query<RowDataPacket[]>("SHOW TABLES LIKE 'oko_energy_state'"))[0].length, 0);
+			const year = Number(todayInTimezone(values.timezone).slice(0, 4));
+			const [calendar] = await connection.query<RowDataPacket[]>(
+				'SELECT COUNT(*) AS count, COUNT(DISTINCT jour) AS uniqueDays FROM oko_dateref'
+			);
+			const expectedDays = (Date.UTC(year + 26, 0, 1) - Date.UTC(year - 3, 0, 1)) / 86400000;
+			assert.equal(calendar[0].count, expectedDays);
+			assert.equal(calendar[0].uniqueDays, expectedDays);
 			const [summaryColumns] = await connection.query<RowDataPacket[]>('SHOW COLUMNS FROM oko_resume_day');
 			assert.ok(summaryColumns.some((column) => column.Field === 'conso_kwh'));
 			const [columns] = await connection.query<RowDataPacket[]>('SHOW COLUMNS FROM oko_configuration');

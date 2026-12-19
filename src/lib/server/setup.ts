@@ -105,7 +105,7 @@ export async function completeSetup(values: ConfigurationValues, password: strin
 			);
 			if (result.affectedRows !== 1) throw new SetupError('invalid');
 		}
-		const migrations = createKnex(knexConfig);
+		const migrations = createKnex(knexConfig).withUserParams({ setupTimezone: values.timezone });
 		try {
 			await migrations.migrate.latest();
 		} finally {
