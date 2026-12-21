@@ -89,23 +89,23 @@ démarrage.
 La configuration dans [`knexfile.js`](../knexfile.js) reprend la validation
 `DB_*` de l'application, les secrets par fichier et les options TLS.
 
-Les scripts suivants chargent respectivement `.env`, `.env.dev` ou
-`.env.appsetup`; ils ne démarrent pas MariaDB :
+Les commandes suivantes chargent respectivement `.env`, `.env.dev` ou
+`.env.appsetup`; elles ne démarrent pas MariaDB :
 
 | Commande | Environnement |
 |---|---|
 | `npm run db:migrate -- <commande Knex>` | `.env` facultatif, ou variables du processus |
-| `npm run db:migrate:local -- <commande Knex>` | `.env.dev` |
-| `npm run db:migrate:setup -- <commande Knex>` | `.env.appsetup` |
+| `node --env-file=.env.dev ./node_modules/knex/bin/cli.js --knexfile knexfile.js <commande Knex>` | `.env.dev` |
+| `node --env-file=.env.appsetup ./node_modules/knex/bin/cli.js --knexfile knexfile.js <commande Knex>` | `.env.appsetup` |
 
 Exemple pour ajouter une table, **d'abord sur une base locale jetable** :
 
 ```sh
-npm run db:up
-npm run db:migrate:local -- migrate:make ajouter_ma_table
+docker compose --env-file .env.dev -f compose.dev.yaml up -d --wait db
+node --env-file=.env.dev ./node_modules/knex/bin/cli.js --knexfile knexfile.js migrate:make ajouter_ma_table
 # Implémenter et relire up/down dans le fichier créé.
-npm run db:migrate:local -- migrate:list
-npm run db:migrate:local -- migrate:latest
+node --env-file=.env.dev ./node_modules/knex/bin/cli.js --knexfile knexfile.js migrate:list
+node --env-file=.env.dev ./node_modules/knex/bin/cli.js --knexfile knexfile.js migrate:latest
 ```
 
 Les migrations sont des modules ESM `.mjs` dans [`migrations/`](../migrations/),
@@ -162,7 +162,8 @@ la fin des migrations avant de démarrer; un échec empêche son démarrage et p
 laisser du DDL partiellement appliqué. Sauvegarder la base et tester sur une
 copie isolée avant toute mise à jour en service.
 
-`npm run db:migrate:local -- migrate:rollback` annule le dernier lot selon ses
+`node --env-file=.env.dev ./node_modules/knex/bin/cli.js --knexfile knexfile.js migrate:rollback`
+annule le dernier lot selon ses
 fonctions `down`, qui peuvent supprimer des données. MySQL/MariaDB peut valider
 implicitement les DDL : le squelette désactive les transactions de migration
 et un échec peut laisser des changements partiels. Après un échec, vérifier
@@ -336,7 +337,8 @@ connexion, applique les migrations Knex en attente, puis lance SvelteKit. Le
 schéma et les données viennent du dump V2; les migrations les mettent à jour.
 **Chaque lancement efface les modifications de cette base locale.** Si Docker,
 la connexion ou les migrations échouent, le serveur applicatif n'est pas lancé.
-`npm run db:check:local` permet de vérifier séparément la connexion applicative.
+`node --env-file=.env.dev scripts/check-db.ts` permet de vérifier séparément la
+connexion applicative.
 Après Ctrl+C, MariaDB reste démarrée; `npm run db:down` arrête tous les services
 de cette composition et efface leurs données temporaires.
 
@@ -358,8 +360,9 @@ Votre `.env` existant est conservé; `dev:local` utilise `.env.dev` à sa place.
 Si un port est occupé, modifier `DEV_DB_PORT`, `DEV_V1_DB_PORT` ou
 `DEV_TEST_DB_PORT` dans `.env.dev`. Les trois commandes `dev:*` imposent
 `DB_ADRESSE` à `127.0.0.1` avec le port de leur service, ainsi que `DB_NAME` et
-`DB_USER` à `okovision`. Pour `db:check:local` et `db:migrate:local`, adapter
-également `DB_ADRESSE` en cas de changement du port V2. Un environnement shell
+`DB_USER` à `okovision`. Pour les commandes directes de vérification et de
+migration avec `.env.dev`, adapter également `DB_ADRESSE` en cas de changement
+du port V2. Un environnement shell
 déjà exporté a priorité sur les fichiers env : ne pas exporter de paramètres de
 production dans ce terminal. Le jeu V2 contient déjà `oko_configuration` avec
 les huit paramètres historiques et les valeurs initiales du PCI des granulés
@@ -441,9 +444,8 @@ pas positif, ou si le CSV manque, la configuration reste enregistrée, la
 collecte reste désactivée et un administrateur peut réessayer depuis `/setup`.
 La collecte ne démarre qu'une fois la matrice initialisée. Le calendrier
 historique n'est pas encore rempli par le setup.
-L'ancienne commande `npm run appsetup` reste un alias de `dev:setup` et recrée
-donc également la base à chaque lancement. Les fichiers de jobs ne sont pas
-des données de base et restent séparément persistés dans `data/`.
+Les fichiers de jobs ne sont pas des données de base et restent séparément
+persistés dans `data/`.
 
 ### Tests sur une vraie base
 
@@ -471,7 +473,7 @@ fixtures avec les dates du jour (les modifications locales en base sont perdues)
 
 ```sh
 docker compose --env-file .env.dev -f compose.dev.yaml stop db
-npm run db:up
+docker compose --env-file .env.dev -f compose.dev.yaml up -d --wait db
 ```
 
 Un arrêt ou un redémarrage du conteneur perd toutes les modifications locales
@@ -698,7 +700,7 @@ sont pas certifiés par le seul démarrage des conteneurs.
 ```sh
 npm run check
 npm run lint
-npm run test:unit -- --run
+npm test
 npm run build
 ```
 

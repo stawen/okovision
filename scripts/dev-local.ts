@@ -1,4 +1,3 @@
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 import { checkDatabaseConnection } from '../src/lib/server/database.ts';
@@ -27,14 +26,6 @@ export async function prepareDevelopmentDatabase(mode: string, env: NodeJS.Proce
 	env.DB_NAME = 'okovision';
 	env.DB_USER = 'okovision';
 	await checkDatabaseConnection(env);
-
-	if (mode === 'local') {
-		const result = spawnSync(process.execPath, [
-			'./node_modules/knex/bin/cli.js', '--knexfile', 'knexfile.js', 'migrate:latest'
-		], { stdio: 'inherit', env });
-		if (result.error) throw result.error;
-		if (result.status !== 0) throw new Error('Échec des migrations de la base locale.');
-	}
 }
 
 async function main() {

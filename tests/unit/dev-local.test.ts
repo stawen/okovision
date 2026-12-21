@@ -35,22 +35,17 @@ describe('préparation des bases de développement', () => {
 			DB_USER: 'okovision'
 		});
 		expect(mocks.checkDatabaseConnection).toHaveBeenCalledWith(env);
-		expect(mocks.spawnSync).toHaveBeenCalledTimes(mode === 'local' ? 1 : 0);
+		expect(mocks.spawnSync).not.toHaveBeenCalled();
 
 		env[portName] = '4321';
 		await prepareDevelopmentDatabase(mode, env);
 		expect(env.DB_ADRESSE).toBe('127.0.0.1:4321');
 	});
 
-	it('applique les migrations V2 et arrête le lancement en cas d’échec', async () => {
+	it('ne lance pas Knex pendant la préparation locale', async () => {
 		const env = {};
-		mocks.spawnSync.mockReturnValue({ status: 1 });
-		await expect(prepareDevelopmentDatabase('local', env)).rejects.toThrow('Échec des migrations');
-		expect(mocks.spawnSync).toHaveBeenCalledWith(
-			process.execPath,
-			expect.arrayContaining(['migrate:latest']),
-			{ stdio: 'inherit', env }
-		);
+		await prepareDevelopmentDatabase('local', env);
+		expect(mocks.spawnSync).not.toHaveBeenCalled();
 	});
 
 	it('arrête le lancement si la connexion à la base échoue', async () => {

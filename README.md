@@ -88,7 +88,7 @@ Il n'importe aucun fichier et n'envoie aucune commande à la chaudière.
 ```sh
 npm run check
 npm run lint
-npm run test:unit -- --run
+npm test
 npm run build
 ```
 

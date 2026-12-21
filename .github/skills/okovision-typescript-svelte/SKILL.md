@@ -59,7 +59,7 @@ existant et ses conventions priment sur les exemples de ce skill.
    pertinentes. Les tests de repository injectent un faux client; ne dépends
    pas d'une vraie base pour un test unitaire.
 4. Lance `npm run check` et `npm run lint`. Lance les tests ciblés avec
-   `npm run test:unit -- --run <fichier-de-test>`; utilise `npm run build`
+   `npm test -- <fichier-de-test>`; utilise `npm run build`
    lorsque le changement touche les routes, le rendu compilé ou la production.
 5. Termine par `git diff --check` et relis le diff pour confirmer que seuls les
    comportements demandés ont changé. Signale les vérifications réellement

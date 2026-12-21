@@ -71,7 +71,7 @@
 
 - Ne pas lancer de commandes Docker Compose ; privilégier la validation du code et remettre la partie Docker à plus tard.
 - Pour le code Svelte/TypeScript : `npm run check` et `npm run lint`.
-- Pour l'accueil : `npm run test:unit -- --run tests/unit/home.test.ts`. Adapter les assertions aux comportements réellement changés, sans affaiblir les garanties d'absence de données simulées et d'accès au PHP archivé.
+- Pour l'accueil : `npm test -- tests/unit/home.test.ts`. Adapter les assertions aux comportements réellement changés, sans affaiblir les garanties d'absence de données simulées et d'accès au PHP archivé.
 - Pour une modification affectant le rendu compilé ou les routes : `npm run build`.
 - Pour une modification visuelle, vérifier si possible le navigateur sur grand écran et mobile : densité, lisibilité, absence de débordement et états indisponibles.
 - Démarrage local : `npm run dev -- --host 127.0.0.1`. Réutiliser un serveur existant si possible et arrêter les processus temporaires lancés pour les vérifications.
