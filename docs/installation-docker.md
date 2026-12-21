@@ -196,4 +196,8 @@ docker compose up -d
 
 Consultez les notes de version et le
 [guide d'exploitation](./configuration-env-de-dev.md) avant toute mise à
-jour. Les migrations ne sont pas appliquées automatiquement au démarrage.
+jour. Sur un schéma historique déjà installé, l'application applique les
+migrations Knex en attente au démarrage; un échec empêche le serveur de
+démarrer. Sur une base neuve, elles sont appliquées lors de la validation du
+setup. Vérifiez les migrations sur une copie isolée et sauvegardez la base
+avant toute mise à jour.

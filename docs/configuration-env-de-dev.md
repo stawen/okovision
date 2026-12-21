@@ -149,12 +149,18 @@ Knex ne détecte pas automatiquement les modifications manuelles.
 Pour une base existante sauvegardée et validée, `npm run db:migrate --
 migrate:latest` applique les migrations en attente via `.env`. Ne pas l'exécuter
 sur l'installation en service avant les essais sur copie. Le compte utilisé
-doit disposer des droits DDL requis. Aucune migration n'est lancée implicitement
-au démarrage normal de l'application, de la collecte ou de `dev:setup`. Seul
-`dev:local` applique automatiquement les migrations à sa base jetable. La validation
-du formulaire de setup applique les migrations avant d'enregistrer les
-paramètres. Ce parcours n'est pas encore un écran général de mise à niveau
-automatique pour toutes les futures migrations.
+doit disposer des droits DDL requis. Au démarrage, l'application applique les
+migrations en attente si le schéma historique existe; elle les diffère pour une
+base vierge ou partielle, qui doit passer par le setup. `dev:local` les applique
+également avant de lancer SvelteKit, et la validation du setup les applique
+avant d'enregistrer les paramètres.
+
+Knex se base sur les noms enregistrés dans `knex_migrations` : une migration
+déjà appliquée n'est pas rejouée, même si son fichier a changé. Il faut créer
+une nouvelle migration pour toute évolution ultérieure. L'application attend
+la fin des migrations avant de démarrer; un échec empêche son démarrage et peut
+laisser du DDL partiellement appliqué. Sauvegarder la base et tester sur une
+copie isolée avant toute mise à jour en service.
 
 `npm run db:migrate:local -- migrate:rollback` annule le dernier lot selon ses
 fonctions `down`, qui peuvent supprimer des données. MySQL/MariaDB peut valider

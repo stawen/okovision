@@ -139,8 +139,9 @@ libre ; arrêtez au préalable tout autre conteneur ou serveur qui l'utilise.
 Le projet `okovision-test-local` utilise le volume
 `okovision-test-local_okovision-db` : un volume existant de ce nom est réutilisé
 et n'est pas nécessairement vierge. La première création initialise une base
-vide, sans tables métier ni historique. Les migrations ne sont pas exécutées au
-démarrage ; la validation du setup crée les tables et applique les migrations.
+vide, sans tables métier ni historique. Sur cette base neuve, la validation du
+setup crée les tables et applique les migrations. Sur une base déjà installée,
+l'application applique les migrations Knex en attente au démarrage.
 La collecte peut ensuite démarrer : ne configurez pas de chaudière réelle pour
 un simple test. L'arrêt avec `docker compose --env-file .env.compose-test -f
 compose.test-local.yaml down` conserve le volume ; ne rajoutez pas `-v` si vous

@@ -20,6 +20,8 @@ const fr = {
 	loginFailed: 'Impossible de traiter la connexion membre.',
 	passwordChangeFailed: 'Impossible de modifier le mot de passe membre.',
 	setupFailed: 'Impossible de vérifier ou terminer la post-installation.',
+	migrationsChecked: 'Vérification des migrations terminée.',
+	migrationsFailed: 'Impossible d’appliquer les migrations de la base.',
 	setupMatrixFailed: 'Impossible d’initialiser la matrice CSV pendant la post-installation.',
 	setupInvalid: 'Paramètres de post-installation refusés.',
 	settingsLoadFailed: 'Impossible de charger les paramètres d’administration.',
@@ -96,6 +98,8 @@ const en: Translations = {
 	loginFailed: 'Unable to process member sign-in.',
 	passwordChangeFailed: 'Unable to change the member password.',
 	setupFailed: 'Unable to check or complete post-installation.',
+	migrationsChecked: 'Database migrations checked.',
+	migrationsFailed: 'Unable to apply database migrations.',
 	setupMatrixFailed: 'Unable to initialize the CSV mapping during post-installation.',
 	setupInvalid: 'Post-installation parameters rejected.',
 	settingsLoadFailed: 'Unable to load administration settings.',
@@ -166,6 +170,8 @@ const es: Translations = {
 	loginFailed: 'No se pudo procesar el inicio de sesión.',
 	passwordChangeFailed: 'No se pudo cambiar la contraseña.',
 	setupFailed: 'No se pudo comprobar ni completar la configuración posterior a la instalación.',
+	migrationsChecked: 'Se comprobaron las migraciones de la base de datos.',
+	migrationsFailed: 'No se pudieron aplicar las migraciones de la base de datos.',
 	setupMatrixFailed: 'No se pudo inicializar la correspondencia CSV durante la configuración.',
 	setupInvalid: 'Se rechazaron los parámetros de configuración.',
 	settingsLoadFailed: 'No se pudieron cargar los ajustes de administración.',
@@ -236,6 +242,8 @@ const de: Translations = {
 	loginFailed: 'Anmeldung konnte nicht verarbeitet werden.',
 	passwordChangeFailed: 'Mitgliederpasswort konnte nicht geändert werden.',
 	setupFailed: 'Nachinstallation konnte nicht geprüft oder abgeschlossen werden.',
+	migrationsChecked: 'Datenbankmigrationen geprüft.',
+	migrationsFailed: 'Datenbankmigrationen konnten nicht angewendet werden.',
 	setupMatrixFailed: 'CSV-Zuordnung konnte während der Nachinstallation nicht initialisiert werden.',
 	setupInvalid: 'Nachinstallationsparameter wurden abgelehnt.',
 	settingsLoadFailed: 'Administratoreinstellungen konnten nicht geladen werden.',
@@ -291,6 +299,8 @@ export function getMessages(): Translations {
 }
 export type LogMessageKey =
 	| 'setupFailed'
+	| 'migrationsChecked'
+	| 'migrationsFailed'
 	| 'setupMatrixFailed'
 	| 'setupInvalid'
 	| 'settingsLoadFailed'

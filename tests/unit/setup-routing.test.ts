@@ -2,9 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RequestEvent } from '@sveltejs/kit';
 import { handle, init } from '../../src/hooks.server';
 import { getSetupStatus } from '../../src/lib/server/setup';
+import { runPendingMigrations } from '../../src/lib/server/migrations';
 import { initializeJobs } from '../../src/lib/server/scheduler';
 
 vi.mock('../../src/lib/server/setup', () => ({ getSetupStatus: vi.fn() }));
+vi.mock('../../src/lib/server/migrations', () => ({
+	runPendingMigrations: vi.fn().mockResolvedValue([])
+}));
 vi.mock('../../src/lib/server/scheduler', () => ({ initializeJobs: vi.fn() }));
 
 function event(path: NonNullable<RequestEvent['route']['id']>) {
@@ -18,7 +22,10 @@ function event(path: NonNullable<RequestEvent['route']['id']>) {
 }
 
 describe('protection pendant la post-installation', () => {
-	afterEach(() => vi.clearAllMocks());
+	afterEach(() => {
+		vi.clearAllMocks();
+		vi.mocked(runPendingMigrations).mockResolvedValue([]);
+	});
 
 	it.each(['install', 'partial', 'configure', 'matrix'] as const)(
 		'redirige l’accueil vers /setup si l’installation est %s',
@@ -33,6 +40,26 @@ describe('protection pendant la post-installation', () => {
 	it.each(['configure', 'matrix'] as const)('ne démarre pas la collecte avant la matrice (%s)', async (status) => {
 		vi.mocked(getSetupStatus).mockResolvedValue(status);
 		await init();
+		expect(runPendingMigrations).toHaveBeenCalledOnce();
+		expect(initializeJobs).not.toHaveBeenCalled();
+	});
+
+	it.each(['install', 'partial'] as const)('diffère les migrations pour une base %s', async (status) => {
+		vi.mocked(getSetupStatus).mockResolvedValue(status);
+		await init();
+		expect(runPendingMigrations).not.toHaveBeenCalled();
+	});
+
+	it('bloque le démarrage si les migrations échouent', async () => {
+		vi.mocked(getSetupStatus).mockResolvedValue('ready');
+		const cause = new Error('migration failed');
+		vi.mocked(runPendingMigrations).mockRejectedValueOnce(cause);
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		try {
+			await expect(init()).rejects.toBe(cause);
+		} finally {
+			log.mockRestore();
+		}
 		expect(initializeJobs).not.toHaveBeenCalled();
 	});
 

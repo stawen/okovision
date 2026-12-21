@@ -6,18 +6,37 @@ import { error, redirect } from '@sveltejs/kit';
 import { resolve as resolvePath } from '$app/paths';
 import { building, dev } from '$app/env';
 import { initializeJobs } from '#lib/server/scheduler.js';
-import { getSetupStatus } from '#lib/server/setup.js';
+import { getSetupStatus, type SetupStatus } from '#lib/server/setup.js';
 import { logger } from '#lib/server/logger.js';
+import { runPendingMigrations } from '#lib/server/migrations.js';
 import { setupMessages } from '#lib/ui/setup.js';
 
 const log = logger.child({ component: 'setup' });
+const migrationLog = logger.child({ component: 'migrations' });
 
 export const init = async () => {
 	if (building) return;
+	let status: SetupStatus;
+	try {
+		status = await getSetupStatus();
+	} catch (cause) {
+		log.error('setupFailed', cause);
+		throw cause;
+	}
+	if (status !== 'install' && status !== 'partial') {
+		try {
+			const applied = await runPendingMigrations();
+			migrationLog.info('migrationsChecked', { applied });
+		} catch (cause) {
+			migrationLog.error('migrationsFailed', cause);
+			throw cause;
+		}
+	}
 	try {
 		if (await getSetupStatus() === 'ready') await initializeJobs(!dev);
 	} catch (cause) {
 		log.error('setupFailed', cause);
+		throw cause;
 	}
 };
 
