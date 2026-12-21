@@ -151,9 +151,10 @@ migrate:latest` applique les migrations en attente via `.env`. Ne pas l'exécute
 sur l'installation en service avant les essais sur copie. Le compte utilisé
 doit disposer des droits DDL requis. Au démarrage, l'application applique les
 migrations en attente si le schéma historique existe; elle les diffère pour une
-base vierge ou partielle, qui doit passer par le setup. `dev:local` les applique
-également avant de lancer SvelteKit, et la validation du setup les applique
-avant d'enregistrer les paramètres.
+base vierge ou partielle, qui doit passer par le setup. `dev:local` vérifie la
+connexion avant de lancer SvelteKit; les migrations sont ensuite gérées au
+démarrage de l'application. La validation du setup les applique avant
+d'enregistrer les paramètres.
 
 Knex se base sur les noms enregistrés dans `knex_migrations` : une migration
 déjà appliquée n'est pas rejouée, même si son fichier a changé. Il faut créer
@@ -333,10 +334,11 @@ npm run dev:local -- --host 127.0.0.1
 ```
 
 Docker doit être démarré. `dev:local` recrée `db`, attend MariaDB, vérifie la
-connexion, applique les migrations Knex en attente, puis lance SvelteKit. Le
-schéma et les données viennent du dump V2; les migrations les mettent à jour.
-**Chaque lancement efface les modifications de cette base locale.** Si Docker,
-la connexion ou les migrations échouent, le serveur applicatif n'est pas lancé.
+connexion, puis lance SvelteKit. Le schéma et les données viennent du dump V2;
+l'application applique les migrations en attente à son démarrage.
+**Chaque lancement efface les modifications de cette base locale.** Si Docker
+ou la connexion échouent, SvelteKit n'est pas lancé; si une migration échoue,
+l'initialisation de l'application échoue.
 `node --env-file=.env.dev scripts/check-db.ts` permet de vérifier séparément la
 connexion applicative.
 Après Ctrl+C, MariaDB reste démarrée; `npm run db:down` arrête tous les services

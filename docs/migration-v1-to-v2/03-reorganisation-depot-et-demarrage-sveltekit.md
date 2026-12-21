@@ -59,7 +59,6 @@ Documents de référence :
 ├── tsconfig.json
 ├── Dockerfile
 ├── .dockerignore
-├── .env.local.example
 ├── .env.remote.example
 ├── .gitignore
 └── README.md
